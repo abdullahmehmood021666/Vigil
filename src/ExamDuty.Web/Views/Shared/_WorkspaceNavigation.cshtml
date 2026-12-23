@@ -1,0 +1,39 @@
+@using ExamDuty.Infrastructure.Identity
+@{
+    var path = Context.Request.Path;
+    string? Active(string prefix) => path.StartsWithSegments(prefix) ? "page" : null;
+    var system = User.IsInRole(RoleNames.SuperAdministrator);
+    var staff = User.IsInRole(RoleNames.Staff);
+}
+<nav class="workspace-nav" aria-label="Workspace">
+    @if (system)
+    {
+        <p>Administration</p>
+        <a href="/system" aria-current="@(path == "/system" ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield" /></svg><span>System control</span></a>
+        <a href="/system/users" aria-current="@Active("/system/users")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#users" /></svg><span>User access</span></a>
+        <a href="/system/audit" aria-current="@Active("/system/audit")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#activity" /></svg><span>System activity</span></a>
+    }
+    else if (staff)
+    {
+        <p>Personal workspace</p>
+        <a href="/my-duties" aria-current="@Active("/my-duties")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar" /></svg><span>My duties <small data-duty-badge hidden>· New</small></span></a>
+        <a href="/my-duties#notices-heading"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#bell" /></svg><span>Notices</span></a>
+    }
+    @if (system || User.IsInRole(RoleNames.Coordinator))
+    {
+        <p>Academic and campus</p>
+        <a href="/academic" aria-current="@Active("/academic")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#layers" /></svg><span>Academic catalog</span></a>
+        <a href="/campus" aria-current="@((path == "/campus" || path == "/campus/grid") ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#grid" /></svg><span>Rooms and reservations</span></a>
+        <p>Exam operations</p>
+        <a href="/dashboard" aria-current="@Active("/dashboard")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#grid" /></svg><span>Overview</span></a>
+        <a href="/staff" aria-current="@Active("/staff")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#users" /></svg><span>Staff</span></a>
+        <a href="/exam-periods" aria-current="@Active("/exam-periods")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar" /></svg><span>Exam periods</span></a>
+        <a href="/schedule" aria-current="@Active("/schedule")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar" /></svg><span>Exam schedule</span></a>
+        <a href="/timetable" aria-current="@Active("/timetable")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar" /></svg><span>Timetable import</span></a>
+        <a href="/campus/allocation" aria-current="@Active("/campus/allocation")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#grid" /></svg><span>Room allocation</span></a>
+        <a href="/roster" aria-current="@Active("/roster")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#roster" /></svg><span>Duty roster</span></a>
+        <p>Records</p>
+        <a href="/versions" aria-current="@(Active("/versions") ?? Active("/publish"))"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#layers" /></svg><span>Publication</span></a>
+        <a href="/history" aria-current="@Active("/history")"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#activity" /></svg><span>History</span></a>
+    }
+</nav>

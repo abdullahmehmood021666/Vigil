@@ -1,0 +1,14 @@
+@media print {
+  @page { size: A4; margin: 15mm; }
+  :root, [data-theme] { color-scheme: light; --paper: white; --paper-raised: white; --paper-sunken: #eee; --ink: black; --ink-soft: #333; --teal: black; --rule: #aaa; }
+  .app-rail, .app-toolbar, .public-bar, .public-footer, .skip-link, .no-print, .workspace-image, .roster-board-panel, .action-row, form, .pagination { display: none !important; }
+  .app-shell, .app-content, .duty-sheet { display: block !important; }
+  [data-role] { --accent: black; --moss: black; }
+  body, .page-frame, main, .workflow-panel, .table-wrap { display: block; color: black; background: white; border: 0; width: 100%; max-width: none; padding: 0; margin: 0; overflow: visible; box-shadow: none; }
+  h1, h2 { break-after: avoid; }
+  .staff-table.staff-table { min-inline-size: 0; width: 100%; }
+  .staff-table thead { display: table-header-group; }
+  .staff-table thead th { position: static; }
+  .staff-table tr { break-inside: avoid; }
+  .staff-table td, .staff-table th { padding: 2mm 1.5mm; }
+}

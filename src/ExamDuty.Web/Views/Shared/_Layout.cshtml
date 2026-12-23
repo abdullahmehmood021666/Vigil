@@ -1,0 +1,48 @@
+@using ExamDuty.Infrastructure.Identity
+@{
+    var system = User.IsInRole(RoleNames.SuperAdministrator);
+    var staff = User.IsInRole(RoleNames.Staff);
+    var roleClass = system ? "admin" : staff ? "staff" : "coordinator";
+    var workspace = system ? "Administration" : staff ? "Duty desk" : "Exam operations";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head><partial name="_Head" /></head>
+<body class="app-site" data-role="@roleClass">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+    <div class="app-shell">
+        <aside class="app-rail" id="workspace-menu">
+            <partial name="_Brand" />
+            <partial name="_WorkspaceNavigation" />
+            <a class="rail-about" href="/about">About Vigil</a>
+        </aside>
+        <div class="app-content">
+            <header class="app-toolbar">
+                <div class="toolbar-path">
+                    <button type="button" class="icon-button sidebar-button" data-sidebar-toggle aria-controls="workspace-menu" aria-expanded="true" aria-label="Toggle workspace navigation" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#menu" /></svg></button>
+                    <span>@workspace</span>
+                </div>
+                <nav aria-label="Account" class="toolbar-account">
+                    <partial name="_ThemeSwitch" />
+                    <partial name="_ProfileMenu" />
+                </nav>
+            </header>
+            <main id="main-content" class="page-frame @ViewData["PageClass"]" tabindex="-1">
+                @if (staff)
+                {
+                    <p class="status-message no-print" role="status" data-duty-notice hidden><span></span> <a href="/my-duties">Review duties</a></p>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <partial name="_Confirm" />
+    <script src="~/js/site.js" asp-append-version="true" type="module"></script>
+    @if (staff)
+    {
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true" defer></script>
+        <script src="~/js/realtime.js" asp-append-version="true" defer></script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

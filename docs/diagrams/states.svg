@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="322" viewBox="0 0 1180 322" role="img" aria-label="Roster states">
+  <rect width="1180" height="322" fill="#F4EFE6"/>
+  <g font-family="Georgia, serif" fill="#1B1F2A">
+    <text x="45" y="48" font-size="28" font-weight="bold">Vigil · Roster states</text>
+    <g font-size="15" font-family="system-ui, sans-serif">
+    <text x="45" y="93" fill="#17463F" font-weight="bold">COMPONENTS</text>
+    <text x="385" y="93" fill="#17463F" font-weight="bold">RELATIONSHIPS</text>
+  <g><rect x="45" y="111" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="133">New roster</text></g>
+  <g><rect x="45" y="155" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="177">Draft</text></g>
+  <g><rect x="45" y="199" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="221">Published</text></g>
+  <g><rect x="45" y="243" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="265">Revising</text></g>
+  <text x="385" y="133">New roster → Draft · generate</text>
+  <text x="385" y="177">Draft → Published · publish version 1</text>
+  <text x="385" y="221">Published → Revising · start revision</text>
+  <text x="385" y="265">Revising → Published · publish next version</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+@model ExamDuty.Web.ViewModels.Account.ProfileInput
+@{ ViewData["Title"] = "Account settings"; }
+<header class="page-heading"><div><h1>Account settings</h1><p>Manage how your name appears in Vigil.</p></div><a href="/account/change-password" class="button button--secondary">Change password</a></header>
+<section class="workflow-panel profile-settings" aria-label="Your profile">
+    @if (TempData["StatusMessage"] is string message) { <p class="status-message" role="status">@message</p> }
+    <dl class="readiness-list"><div><dt>Account email</dt><dd>@User.Identity?.Name</dd></div></dl>
+    <form action="/account/settings" method="post" asp-antiforgery="true" class="staff-form staff-form--single">
+        <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+        <div class="field"><label asp-for="DisplayName"></label><input asp-for="DisplayName" autocomplete="name" maxlength="100" /></div>
+        <button class="button button--primary" type="submit">Save display name</button>
+    </form>
+</section>

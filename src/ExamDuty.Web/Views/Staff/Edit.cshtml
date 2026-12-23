@@ -1,0 +1,61 @@
+@model ExamDuty.Web.ViewModels.Staff.StaffEditPageViewModel
+@{
+    ViewData["Title"] = "Edit staff member";
+}
+<partial name="_StaffForm" model="Model.Staff" />
+<p><a href="/staff/@Model.Staff.Id/duties">View published duties</a></p>
+
+@if (Model.CanCreateLogin)
+{
+    <section class="workflow-panel" aria-labelledby="login-heading">
+        <h2 id="login-heading">Staff login</h2>
+        <p>The staff member signs in with @Model.Staff.Email. A new account must change its temporary password at first sign-in.</p>
+        <form asp-action="CreateLogin" asp-route-id="@Model.Staff.Id" method="post" class="staff-form staff-form--single">
+            <div class="field"><label for="staff-password">Temporary password</label><div class="password-control"><input id="staff-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /><partial name="_PasswordToggle" model="@("staff-password")" /></div></div>
+            <button class="button button--secondary" type="submit">Create staff login</button>
+        </form>
+        <form asp-action="LinkLogin" asp-route-id="@Model.Staff.Id" method="post">
+            <button class="button button--secondary" type="submit">Link existing Staff login by email</button>
+        </form>
+    </section>
+}
+
+<section class="workflow-panel" aria-labelledby="availability-heading">
+    <div>
+        <p class="eyebrow">STAFF AVAILABILITY</p>
+        <h2 id="availability-heading">Unavailable periods</h2>
+        <p>Enter dates and times in Pakistan Standard Time (PKT). Overlapping duties must be resolved before saving.</p>
+    </div>
+    @if (TempData["StatusMessage"] is string status) { <p class="status-message" role="status">@status</p> }
+    @if (TempData["ErrorMessage"] is string error) { <p class="validation-summary" role="alert">@error</p> }
+    <form asp-action="AddUnavailability" asp-route-id="@Model.Staff.Id" method="post" class="staff-form">
+        @Html.AntiForgeryToken()
+        <div class="field"><label for="Date">Date</label><input id="Date" name="Date" type="date" required /></div>
+        <div class="field"><label for="StartTime">From</label><input id="StartTime" name="StartTime" type="time" required /></div>
+        <div class="field"><label for="EndTime">Until</label><input id="EndTime" name="EndTime" type="time" required /></div>
+        <div class="field"><label for="Reason">Reason (optional)</label><input id="Reason" name="Reason" maxlength="200" /></div>
+        <button class="button button--secondary" type="submit">Add unavailable time</button>
+    </form>
+    <div class="table-wrap">
+        <table class="staff-table">
+            <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Reason</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+            @if (Model.Unavailability.Count == 0) { <tr><td colspan="4">No unavailable periods recorded.</td></tr> }
+            @foreach (var item in Model.Unavailability)
+            {
+                <tr>
+                    <td>@item.Date.ToString("dd MMM yyyy")</td>
+                    <td>@item.StartTime.ToString("HH:mm")–@item.EndTime.ToString("HH:mm")</td>
+                    <td>@(item.Reason ?? "—")</td>
+                    <td>
+                        <form asp-action="RemoveUnavailability" asp-route-id="@Model.Staff.Id" asp-route-unavailabilityId="@item.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <button class="text-button" type="submit">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

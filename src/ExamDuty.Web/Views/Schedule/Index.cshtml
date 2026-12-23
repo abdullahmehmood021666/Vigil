@@ -1,0 +1,113 @@
+@model ExamDuty.Core.Abstractions.ScheduleOverview
+@{
+    var filters = (Dictionary<string, string>)ViewData["Filters"]!;
+    var page = int.Parse(filters["page"]);
+    var pages = (int)ViewData["Pages"]!;
+    var labels = (ILookup<int, string>)ViewData["SectionLabels"]!;
+    var departments = (IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Departments"]!;
+    var semesters = (IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Semesters"]!;
+    ViewData["Title"] = "Exam schedule setup";
+}
+<section class="dashboard" aria-labelledby="schedule-heading">
+    <div class="page-heading">
+        <div><h1 id="schedule-heading">Exam schedule setup</h1><p class="dashboard__period">@(Model.ExamPeriodName ?? "Set the active examination period.")</p></div>
+        <a class="button button--secondary" asp-controller="Roster" asp-action="Index">Review roster</a>
+    </div>
+    @if (TempData["StatusMessage"] is string status) { <p class="status-message" role="status">@status</p> }
+    @if (TempData["ErrorMessage"] is string error) { <p class="validation-summary" role="alert">@error</p> }
+
+    <nav class="schedule-nav" aria-label="Schedule sections">
+        <a href="/exam-periods">1. Choose period</a><a href="#session-heading">2. Schedule exams</a><a href="/campus/allocation">3. Allocate rooms</a><a href="/roster">4. Generate duties</a><a href="/versions">5. Review and publish</a>
+    </nav>
+
+    <div class="setup-grid">
+        <section class="message-panel setup-panel" aria-labelledby="period-heading">
+            <p class="eyebrow">STEP 01</p><h2 id="period-heading">Exam period</h2>
+            @if (Model.ExamPeriodId is not null)
+            {
+                <p>@Model.ExamPeriodName · @Model.StartDate?.ToString("dd MMM yyyy") – @Model.EndDate?.ToString("dd MMM yyyy")</p>
+            }
+            <a href="/exam-periods" class="button button--secondary">Manage exam periods</a>
+        </section>
+
+        <section class="message-panel setup-panel" aria-labelledby="session-heading">
+            <p class="eyebrow">STEP 02</p><h2 id="session-heading">Schedule examinations</h2>
+            <p><a href="/campus/allocation#schedule-offering">Schedule a linked offering</a> or <a href="/timetable">import a timetable</a>. Enter the examination date and time for each paper.</p>
+            @if (Model.ExamPeriodId is null) { <p>Activate an exam period first.</p> }
+            else
+            {
+                <details><summary>Add ad-hoc exam</summary><p>Use this for an exam without a catalog section. Section clash checks require a linked offering.</p>
+                <form asp-action="AddSession" method="post" class="staff-form staff-form--single">
+                    @Html.AntiForgeryToken()
+                    <div class="field"><label for="CourseCode">Course code</label><input id="CourseCode" name="CourseCode" maxlength="20" required /></div>
+                    <div class="field"><label for="CourseTitle">Course title</label><input id="CourseTitle" name="CourseTitle" maxlength="120" required /></div>
+                    <div class="field"><label for="Date">Exam date</label><input id="Date" name="Date" type="date" required min="@Model.StartDate?.ToString("yyyy-MM-dd")" max="@Model.EndDate?.ToString("yyyy-MM-dd")" /></div>
+                    <div class="field"><label for="StartTime">Start</label><input id="StartTime" name="StartTime" type="time" required value="09:00" /></div>
+                    <div class="field"><label for="EndTime">End</label><input id="EndTime" name="EndTime" type="time" required value="12:00" /></div>
+                    <button class="button button--primary" type="submit">Add session</button>
+                </form></details>
+            }
+        </section>
+
+    </div>
+
+    <section class="workflow-panel" aria-labelledby="sessions-list-heading">
+        <h2 id="sessions-list-heading">Exam sessions</h2>
+        <form method="get" action="/schedule#sessions-list-heading" class="staff-form">
+            <label>Course code or title <input name="q" type="search" value="@filters.GetValueOrDefault("q")" /></label>
+            <label>Department <select name="department"><option value="">All</option>
+                @foreach (var item in departments) { <option value="@item.Value" selected="@(filters.GetValueOrDefault("department") == item.Value)">@item.Text</option> }
+            </select></label>
+            <label>Semester <select name="semester"><option value="">All</option>
+                @foreach (var item in semesters) { <option value="@item.Value" selected="@(filters.GetValueOrDefault("semester") == item.Value)">@item.Text</option> }
+            </select></label>
+            <label>Section code <input name="section" value="@filters.GetValueOrDefault("section")" /></label>
+            <label>Date (PKT) <input name="date" type="date" value="@filters.GetValueOrDefault("date")" /></label>
+            <label>Start time (PKT) <input name="start" type="time" value="@filters.GetValueOrDefault("start")" /></label>
+            <button class="button button--secondary">Apply filters</button><a href="/schedule#sessions-list-heading">Clear filters</a>
+        </form>
+        <p>@ViewData["Count"] matching exams</p>
+        <div class="table-wrap" role="region" aria-label="Scheduled exams" tabindex="0"><table class="staff-table"><thead><tr><th scope="col">Course</th><th scope="col">Date</th><th scope="col">Time (PKT)</th><th scope="col">Rooms assigned</th><th scope="col">Actions</th></tr></thead><tbody>
+        @if (Model.Sessions.Count == 0) { <tr><td colspan="5">No exam sessions have been added.</td></tr> }
+        @foreach (var session in Model.Sessions)
+        {
+            var assignedRooms = Model.RoomSessions.Where(item => item.ExamSessionId == session.Id).ToArray();
+            <tr id="exam-@session.Id">
+                <th scope="row">@session.CourseCode <small>@session.CourseTitle</small><small>@(labels.Contains(session.Id) ? string.Join(", ", labels[session.Id]) : "Unlinked")</small></th>
+                <td>@session.Date.ToString("dd MMM yyyy")</td>
+                <td>@session.StartTime.ToString("HH:mm")–@session.EndTime.ToString("HH:mm")</td>
+                <td>
+                    <a href="/campus/allocation?exam=@session.Id">@assignedRooms.Length rooms · Seating plan</a>
+                </td>
+                <td>
+                    <details>
+                        <summary>Edit</summary>
+                        <form asp-action="UpdateSession" asp-route-id="@session.Id" asp-all-route-data="@filters" method="post" class="staff-form staff-form--single">
+                            @Html.AntiForgeryToken()
+                            <label>Course code<input name="CourseCode" value="@session.CourseCode" maxlength="20" required /></label>
+                            <label>Course title<input name="CourseTitle" value="@session.CourseTitle" maxlength="120" required /></label>
+                            <label>Date<input name="Date" type="date" value="@session.Date.ToString("yyyy-MM-dd")" min="@Model.StartDate?.ToString("yyyy-MM-dd")" max="@Model.EndDate?.ToString("yyyy-MM-dd")" required /></label>
+                            <label>Start<input name="StartTime" type="time" value="@session.StartTime.ToString("HH:mm")" required /></label>
+                            <label>End<input name="EndTime" type="time" value="@session.EndTime.ToString("HH:mm")" required /></label>
+                            <button class="button button--secondary" type="submit">Save session</button>
+                        </form>
+                    </details>
+                    <form asp-action="RemoveSession" asp-route-id="@session.Id" asp-all-route-data="@filters" method="post">
+                        @Html.AntiForgeryToken()
+                        <button class="text-button" type="submit" data-confirm="Remove @session.CourseCode and its room requirements? Sessions with assigned duties are protected.">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody></table></div>
+        @if (pages > 1)
+        {
+            <nav class="pagination" aria-label="Exam pages">
+                @if (page > 1) { <a asp-all-route-data="@filters" asp-route-page="@(page - 1)" asp-fragment="sessions-list-heading">Previous</a> }
+                <span>Page @(page) of @pages</span>
+                @if (page < pages) { <a asp-all-route-data="@filters" asp-route-page="@(page + 1)" asp-fragment="sessions-list-heading">Next</a> }
+            </nav>
+        }
+    </section>
+
+</section>

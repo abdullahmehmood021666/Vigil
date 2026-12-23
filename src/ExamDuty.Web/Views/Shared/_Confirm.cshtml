@@ -1,0 +1,8 @@
+<dialog class="site-dialog" data-confirm-dialog aria-labelledby="confirmation-title">
+    <h2 id="confirmation-title">Confirm action</h2>
+    <p data-confirm-message></p>
+    <form method="dialog" class="action-row" asp-antiforgery="false">
+        <button class="button button--secondary" value="cancel" autofocus>Cancel</button>
+        <button class="button button--primary" value="continue" data-confirm-label>Continue</button>
+    </form>
+</dialog>

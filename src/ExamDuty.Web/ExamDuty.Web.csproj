@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>vigil-examduty-web-development</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ExamDuty.Tests" />
+    <Content Remove="wwwroot/media/images/**;wwwroot/media/videos/**" />
+    <Content Remove="wwwroot/lib/bootstrap/**;wwwroot/lib/jquery/**;wwwroot/lib/jquery-validation/**;wwwroot/lib/jquery-validation-unobtrusive/**" />
+    <ProjectReference Include="..\ExamDuty.Core\ExamDuty.Core.csproj" />
+    <ProjectReference Include="..\ExamDuty.Infrastructure\ExamDuty.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

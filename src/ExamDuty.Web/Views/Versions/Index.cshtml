@@ -1,0 +1,74 @@
+@model ExamDuty.Core.Abstractions.VersionIndex
+@{
+    ViewData["Title"] = "Publication and versions";
+    var scope = Model.PeriodId.HasValue ? $"?periodId={Model.PeriodId}" : "";
+}
+<header class="page-heading">
+    <div><h1>Publication and versions</h1><p>@Model.PeriodName</p></div>
+    <a href="@(Model.IsActive ? "/roster" : "/exam-periods")" class="button button--secondary">@(Model.IsActive ? "Review roster" : "Manage exam periods")</a>
+</header>
+@if (TempData["StatusMessage"] is string status) { <p class="status-message publication-stamp" role="status">@status</p> }
+@if (TempData["ErrorMessage"] is string error) { <p class="feedback--error" role="alert">@error</p> }
+@if (Model.IsActive)
+{
+<section class="workflow-panel">
+    <h2>Current roster</h2>
+    @if (Model.Status == ExamDuty.Core.Domain.RosterStatus.Published)
+    {
+        <form action="/publish/revise" method="post" asp-antiforgery="true">
+            <input type="hidden" name="periodId" value="@Model.PeriodId" />
+            @if (ViewData["ReturnAssignments"] is string returnUrl)
+            {
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+            }
+            <button class="button button--primary" type="submit" data-confirm="Open the draft for revision? Staff will keep seeing the last published version.">Start revision</button>
+        </form>
+    }
+    else if (Model.Status is not null)
+    {
+        <dl class="publication-readiness"><div><dt>Assigned duties</dt><dd>@Model.Assigned</dd></div><div><dt>Vacant places</dt><dd>@Model.Vacancies</dd></div></dl>
+        @if (Model.Assigned == 0) { <p>Generate at least one duty before publishing.</p> }
+        <p>The next publication is Version @(Model.Versions.Count == 0 ? 1 : Model.Versions.Max(x => x.Number) + 1), with @Model.Assigned duties and @Model.Vacancies vacancies.</p>
+        <form action="/publish" method="post" asp-antiforgery="true" class="staff-form staff-form--single">
+            <input type="hidden" name="periodId" value="@Model.PeriodId" />
+            <div class="field"><label for="publish-note">Publication note (optional)</label><textarea id="publish-note" name="note" maxlength="200"></textarea></div>
+            @if (Model.Vacancies > 0) { <label><input type="checkbox" name="confirmVacancies" value="true" /> Confirm publication with @Model.Vacancies vacant places</label> }
+            <button class="button button--primary" type="submit" disabled="@(Model.Assigned == 0)" data-confirm="Publish a fixed copy of the current draft? Staff will see this version after publication.">Publish draft</button>
+        </form>
+    }
+    else { <p>Generate a roster to begin.</p> }
+</section>
+}
+<section class="workflow-panel" aria-labelledby="version-list-heading">
+    <h2 id="version-list-heading">Published versions</h2>
+    @if (!Model.IsActive)
+    {
+        <p>@(Model.PeriodId.HasValue ? "Activate this period from Exam periods to work on its roster." : "Choose an examination period to see its publication history.")</p>
+    }
+    @if (Model.IsActive && Model.Versions.Count > 0)
+    {
+        <p>Download the latest roster as CSV <a href="/export/by-staff.csv">by staff</a> · <a href="/export/by-date.csv">by date</a> · <a href="/export/by-room.csv">by room</a></p>
+    }
+    @if (Model.Versions.Count == 0) { <p>No roster has been published yet.</p> }
+    @if (Model.Versions.Count > 0)
+    {
+        <ol class="version-timeline">
+        @foreach (var version in Model.Versions)
+        {
+            <li class="record-row"><div><h3><a href="@($"/versions/{version.Number}{scope}")">Version @version.Number</a></h3>
+                <p><time datetime="@version.PublishedAt.ToString("O")">@version.PublishedAt.AddHours(5).ToString("dd MMM yyyy HH:mm") PKT</time> · @version.PublishedBy</p></div>
+                <p>@version.Duties duties · @version.Vacancies vacancies</p>
+            </li>
+        }
+        </ol>
+    }
+    @if (Model.Versions.Count > 1)
+    {
+        <form action="/versions/compare" method="get" class="staff-form">
+            <input type="hidden" name="periodId" value="@Model.PeriodId" />
+            <div class="field"><label for="version-from">From version</label><select id="version-from" name="from">@foreach (var v in Model.Versions.Skip(1)) { <option value="@v.Number">@v.Number</option> }</select></div>
+            <div class="field"><label for="version-to">To version</label><select id="version-to" name="to">@foreach (var v in Model.Versions) { <option value="@v.Number">@v.Number</option> }</select></div>
+            <button class="button button--secondary" type="submit">Compare versions</button>
+        </form>
+    }
+</section>

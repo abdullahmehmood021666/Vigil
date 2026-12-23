@@ -1,0 +1,52 @@
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@using ExamDuty.Infrastructure.Persistence
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Database
+@model string
+@functions {
+    private static bool Sensitive(string key) =>
+        new[] { "password", "secret", "token", "stamp", "hash", "key" }.Any(part => key.Contains(part, StringComparison.OrdinalIgnoreCase));
+
+    private static string Display(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Null => "—",
+        JsonValueKind.True => "Yes",
+        JsonValueKind.False => "No",
+        JsonValueKind.Array => string.Join(", ", element.EnumerateArray().Select(Display)),
+        JsonValueKind.Object => string.Join(" · ", element.EnumerateObject().Where(item => !Sensitive(item.Name))
+            .Select(item => $"{Label(item.Name)}: {Display(item.Value)}")),
+        _ => element.ToString()
+    };
+
+    private static string Label(string key) => Regex.Replace(key, "([a-z])([A-Z])", "$1 $2");
+}
+@{
+    JsonDocument? document = null;
+    try { document = JsonDocument.Parse(Model); } catch (JsonException) { }
+    using var snapshot = document;
+}
+@if (snapshot?.RootElement.ValueKind == JsonValueKind.Object)
+{
+    var root = snapshot.RootElement;
+    var target = root.TryGetProperty("Target", out var targetValue) && targetValue.ValueKind == JsonValueKind.String ? targetValue.GetString() : null;
+    var email = root.TryGetProperty("Email", out var emailValue) && emailValue.ValueKind == JsonValueKind.String ? emailValue.GetString() : null;
+    if (target is not null)
+    {
+        var account = await Database.Users.AsNoTracking().Where(x => x.Id == target)
+            .Select(x => new { x.FullName, x.Email }).SingleOrDefaultAsync(Context.RequestAborted);
+        <p><strong>Account</strong> @(account is null ? email ?? "Account unavailable" : $"{account.FullName} ({account.Email})")</p>
+        <details><summary>Technical details</summary><p>Account ID @target</p></details>
+    }
+    <dl>
+        @foreach (var item in root.EnumerateObject().Where(item => !Sensitive(item.Name) &&
+            (target is null || item.Name is not ("Target" or "Email")) && item.Value.ValueKind != JsonValueKind.Null))
+        {
+            <dt>@Label(item.Name)</dt><dd>@Display(item.Value)</dd>
+        }
+    </dl>
+}
+else
+{
+    <p>Structured details unavailable.</p>
+}

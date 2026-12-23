@@ -1,0 +1,38 @@
+@using ExamDuty.Web.ViewModels
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "About Vigil";
+    ViewData["AboutPage"] = true;
+    const string media = "/media/optimized/";
+    var timing = new CinematicPlaylist(media + "schedule-clock.webp", null, "allocation scenes",
+        [new(media + "story-clock.mp4", true, media + "schedule-clock.webp"), new(media + "story-wall-clock.webp"), new(media + "story-invigilation.webp")]);
+    var publishing = new CinematicPlaylist(media + "publish-paper.webp", null, "publication scenes",
+        [new(media + "story-writing.mp4", true, media + "publish-paper.webp"), new(media + "story-roster-paper.webp")]);
+    var preparation = new CinematicPlaylist(media + "story-preparation.webp", null, "preparation scenes",
+        [new(media + "story-desk-kit.webp"), new(media + "story-room-setup.webp"), new(media + "story-exam-room.webp")]);
+    var staffSpace = new CinematicPlaylist(media + "staff-library.webp", null, "staff scenes",
+        [new(media + "story-library-aisle.webp"), new(media + "story-staff-books.webp")]);
+}
+<article class="about-story">
+    <header class="about-hero">
+        <div><p class="section-label"><img src="/img/vigil-mark-80.webp" class="about-mark" alt="" width="40" height="40" /> About Vigil</p><h1>Everything in place<br />before the first exam.</h1><p>Vigil brings examination schedules, invigilation duties, and roster updates into one workspace.</p></div>
+        <img class="about-cover" src="/media/optimized/about-hall.webp" width="1420" height="760" alt="Illustration of classroom seating" />
+    </header>
+    <section class="story-feature" aria-labelledby="fairness-title">
+        <partial name="_MediaSequence" model="timing" />
+        <div><p class="section-label">Duty allocation</p><h2 id="fairness-title">Start with the rooms hardest to staff.</h2><p>Vigil checks availability, overlapping duties, and workload limits. It covers the hardest rooms first and keeps vacancies visible for the coordinator.</p></div>
+    </section>
+    <section class="story-feature story-feature--reverse" aria-labelledby="publishing-title">
+        <partial name="_MediaSequence" model="publishing" />
+        <div><p class="section-label">Publication</p><h2 id="publishing-title">Keep a reliable record.</h2><p>Staff keep their published duties while the coordinator works on a revision. Publishing changes creates a new version and notifies affected staff.</p></div>
+    </section>
+    <section class="story-feature" aria-labelledby="preparation-title">
+        <partial name="_MediaSequence" model="preparation" />
+        <div><h2 id="preparation-title">Before students arrive</h2><p>Coordinators set the room coverage for each examination session. Staff get the room, time, and course on their duty sheet.</p></div>
+    </section>
+    <section class="story-feature story-feature--reverse" aria-labelledby="staff-story">
+        <partial name="_MediaSequence" model="staffSpace" />
+        <div><h2 id="staff-story">A duty sheet of your own</h2><p>Invigilators can check their published schedule, read changes, or take a printed copy with them.</p></div>
+    </section>
+</article>
+@section Scripts { <script src="~/js/cinema.js" asp-append-version="true" type="module"></script> }

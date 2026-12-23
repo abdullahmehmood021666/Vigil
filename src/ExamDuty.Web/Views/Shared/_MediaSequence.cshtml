@@ -1,0 +1,26 @@
+@model ExamDuty.Web.ViewModels.CinematicPlaylist
+<div class="media-sequence @(Model.Welcome ? "media-sequence--welcome" : "story-film")" data-media-sequence data-sequence-label="@Model.Label">
+    <div class="media-scenes" aria-hidden="true">
+        <picture class="media-scene is-current">
+            @if (Model.MobilePoster is not null)
+            {
+                <source media="(max-width:48rem)" srcset="@Model.MobilePoster" />
+            }
+            <img src="@Model.Poster" width="1440" height="820" alt="" loading="@(Model.Welcome ? "eager" : "lazy")" fetchpriority="@(Model.Welcome ? "high" : "auto")" />
+        </picture>
+    </div>
+    <template data-scene-template>
+        @foreach (var scene in Model.Scenes)
+        {
+            if (scene.Video)
+            {
+                <video class="media-scene" data-cinema-video data-src="@scene.Source" poster="@scene.Poster" muted playsinline disablepictureinpicture disableremoteplayback preload="none" tabindex="-1"></video>
+            }
+            else
+            {
+                <img class="media-scene" data-src="@scene.Source" width="1280" height="720" alt="" />
+            }
+        }
+    </template>
+    <button type="button" class="icon-button media-toggle" data-media-toggle aria-label="Play @Model.Label" title="Play @Model.Label" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#play" /></svg></button>
+</div>

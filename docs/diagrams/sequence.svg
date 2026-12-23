@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="498" viewBox="0 0 1180 498" role="img" aria-label="Draft to staff notice">
+  <rect width="1180" height="498" fill="#F4EFE6"/>
+  <g font-family="Georgia, serif" fill="#1B1F2A">
+    <text x="45" y="48" font-size="28" font-weight="bold">Vigil · Draft to staff notice</text>
+    <g font-size="15" font-family="system-ui, sans-serif">
+    <text x="45" y="93" fill="#17463F" font-weight="bold">COMPONENTS</text>
+    <text x="385" y="93" fill="#17463F" font-weight="bold">RELATIONSHIPS</text>
+  <g><rect x="45" y="111" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="133">Coordinator generates draft</text></g>
+  <g><rect x="45" y="155" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="177">Rules allocate eligible staff</text></g>
+  <g><rect x="45" y="199" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="221">Database saves draft and audit</text></g>
+  <g><rect x="45" y="243" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="265">Coordinator reviews replacement</text></g>
+  <g><rect x="45" y="287" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="309">Rules validate the candidate</text></g>
+  <g><rect x="45" y="331" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="353">Coordinator publishes snapshot</text></g>
+  <g><rect x="45" y="375" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="397">Database saves version and notices</text></g>
+  <g><rect x="45" y="419" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="441">SignalR delivers to affected staff</text></g>
+  <text x="385" y="133">Coordinator generates draft → Rules allocate eligible staff</text>
+  <text x="385" y="177">Rules allocate eligible staff → Database saves draft and audit</text>
+  <text x="385" y="221">Database saves draft and audit → Coordinator reviews replacement</text>
+  <text x="385" y="265">Coordinator reviews replacement → Rules validate the candidate</text>
+  <text x="385" y="309">Rules validate the candidate → Coordinator publishes snapshot · accepted</text>
+  <text x="385" y="353">Coordinator publishes snapshot → Database saves version and notices</text>
+  <text x="385" y="397">Database saves version and notices → SignalR delivers to affected staff · after commit</text>
+    </g>
+  </g>
+</svg>

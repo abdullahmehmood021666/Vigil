@@ -1,0 +1,94 @@
+# Vigil — .gitignore
+
+## .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+## Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+bld/
+[Ll]og/
+[Ll]ogs/
+
+## NuGet
+*.nupkg
+**/packages/*
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Test results
+[Tt]est[Rr]esult*/
+*.trx
+coverage*/
+TestResults/
+*.log
+*.report.html
+lighthouse-report*.json
+node_modules/
+.cache/
+playwright-report/
+test-results/
+.playwright/
+browser-cache/
+__pycache__/
+*.pyc
+
+## User-specific
+appsettings.*.local.json
+appsettings.local.json
+.vigil-private/
+
+## Secrets
+.env
+.env.*
+!.env.example
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+
+## Unused starter web libraries
+/src/ExamDuty.Web/wwwroot/lib/bootstrap/
+/src/ExamDuty.Web/wwwroot/lib/jquery/
+/src/ExamDuty.Web/wwwroot/lib/jquery-validation/
+/src/ExamDuty.Web/wwwroot/lib/jquery-validation-unobtrusive/
+
+## Owner-supplied media masters. Keep these locally while sources and usage rights are confirmed.
+/src/ExamDuty.Web/wwwroot/media/images/
+/src/ExamDuty.Web/wwwroot/media/videos/
+
+## OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+.vigil-fall-2026
+Vigil-Fall-2026.json
+Vigil-Timetables.xlsx
+Vigil-Codex-Plan.pdf
+Vigil-logins*.csv
+/TestData/Academic/fall-2026.json
+/TestData/BSE Finalterm Exam TT Fall 2026.pdf
+/docs/evidence/fall-2026/*.png
+
+## Local SQL Server files and backups
+*.bak
+*.trn
+*.mdf
+*.ndf
+*.ldf

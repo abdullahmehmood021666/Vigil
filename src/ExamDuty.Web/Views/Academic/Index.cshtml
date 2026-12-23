@@ -1,0 +1,212 @@
+@model IReadOnlyList<ExamDuty.Web.Controllers.AcademicController.AcademicRow>
+@using ExamDuty.Web.Controllers
+@using ExamDuty.Core.Domain
+@using ExamDuty.Infrastructure.Identity
+@{
+    var tab = (string)ViewData["Tab"]!;
+    var tabs = (string[])ViewData["Tabs"]!;
+    var selected = ViewData["Selected"] as AcademicController.AcademicRow;
+    var submitted = ViewData["CatalogInput"] as AcademicController.CatalogInput;
+    var term = (string)ViewData["Term"]!;
+    var sectionLabels = ViewData["SectionLabels"] as Dictionary<int, string> ?? [];
+    var departments = (IReadOnlyList<Department>)ViewData["Departments"]!;
+    var choices = ViewData["Choices"] as IReadOnlyList<AcademicController.AcademicRow> ?? [];
+    var sections = ViewData["Sections"] as IReadOnlyList<AcademicController.AcademicRow> ?? [];
+    var faculty = ViewData["Faculty"] as IReadOnlyList<AcademicController.AcademicRow> ?? [];
+    var page = (int)ViewData["Page"]!;
+    var pages = (int)ViewData["Pages"]!;
+    var query = (string)ViewData["Query"]!;
+    var department = ViewData["Department"] as int?;
+    string PageUrl(int current, int? edit = null) => "/academic/" + tab +
+        QueryString.Create("q", query).Add("department", department?.ToString() ?? "").Add("term", term ?? "")
+            .Add("page", current.ToString()).Add("edit", edit?.ToString() ?? "");
+    var canChange = User.IsInRole(RoleNames.SuperAdministrator);
+    ViewData["Title"] = tab == "offerings" ? "Course offerings" : char.ToUpperInvariant(tab[0]) + tab[1..];
+}
+<header class="page-heading"><div><p class="eyebrow">Academic management</p><h1>@ViewData["Title"]</h1></div></header>
+@if (TempData["StatusMessage"] is string success) { <p class="status-message" role="status">@success</p> }
+@if (TempData["ErrorMessage"] is string error) { <p class="feedback--error" role="alert">@error</p> }
+<nav class="page-actions catalog-tabs" aria-label="Academic management modules">
+    @foreach (var item in tabs)
+    {
+        <a class="button @(item == tab ? "button--primary" : "button--secondary")" aria-current="@(item == tab ? "page" : null)" href="/academic/@item">@(char.ToUpperInvariant(item[0]) + item[1..])</a>
+    }
+</nav>
+<section class="workflow-panel">
+    @if (tab == "faculty") { <p>Faculty and Staff share one record. Open the staff editor to manage duty limits, availability and logins.</p> }
+    @if (tab == "offerings") { <p>An offering connects one course, one section and an instructor.</p> }
+    <form method="get" action="/academic/@tab" class="staff-form">
+        @if (tab == "semesters")
+        {
+            <label>Term <select name="term">
+                <option value="fall" selected="@(term == "fall")">Fall</option>
+                <option value="spring" selected="@(term == "spring")">Spring</option>
+                <option value="summer" selected="@(term == "summer")">Summer</option>
+            </select></label>
+        }
+        else
+        {
+            <label class="col">Search <input class="form-control" type="search" name="q" value="@query" /></label>
+        }
+        @if (tab is not ("departments" or "semesters"))
+        {
+            <label class="col">Department <select class="form-select" name="department"><option value="">All departments</option>
+                @foreach (var item in departments)
+                {
+                    <option value="@item.Id" selected="@(department == item.Id)">@item.Name</option>
+                }
+            </select></label>
+        }
+        <div class="staff-form__actions"><button class="button button--secondary">Apply filters</button> <a href="/academic/@tab">Clear filters</a></div>
+    </form>
+    <p>@ViewData["Count"] matching records</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Academic records"><table class="staff-table">
+        <thead><tr>
+            <th scope="col">@(tab == "sections" ? "Section" : tab is "courses" or "offerings" ? "Course" : "Name")</th>
+            @if (tab is not ("semesters" or "sections")) { <th scope="col">Code</th> }
+            @if (tab is not ("departments" or "semesters")) { <th scope="col">Department</th> }
+            @if (tab == "sections") { <th scope="col">Semester</th><th scope="col">Students</th> }
+            @if (tab == "offerings") { <th scope="col">Section</th><th scope="col">Instructor</th> }
+            <th scope="col">Actions</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var row in Model)
+        {
+            <tr id="catalog-@row.Id"><th scope="row">@(tab == "sections" ? sectionLabels.GetValueOrDefault(row.Id, row.Code) : row.Name)</th>
+            @if (tab is not ("semesters" or "sections")) { <td>@row.Code</td> }
+            @if (tab is not ("departments" or "semesters")) { <td>
+                @row.Detail
+                @if (tab == "faculty")
+                {
+                    <span class="catalog-detail">@(row.Eligible && row.Active ? "Eligible" : "Ineligible") · @(row.Linked ? "Account linked" : "No account")</span>
+                    @if (!string.IsNullOrWhiteSpace(row.Designation)) { <span class="catalog-detail">@row.Designation</span> }
+                    @if (!string.IsNullOrWhiteSpace(row.Notes)) { <span class="catalog-detail">@row.Notes</span> }
+                }
+            </td> }
+            @if (tab == "sections") { <td>@row.SemesterName</td><td>@(row.Students?.ToString() ?? "Unconfirmed")</td> }
+            @if (tab == "offerings") { <td>@sectionLabels.GetValueOrDefault(row.SectionId ?? 0, row.SectionCode)</td><td>@row.Instructor</td> }
+            <td>
+                @if (canChange)
+                {
+                    <a class="button button--secondary" href="@(PageUrl(page, row.Id) + "#catalog-edit")">Edit<span class="visually-hidden"> @row.Name</span></a>
+                }
+                @if (tab == "faculty")
+                {
+                    <a class="button button--secondary" href="@Url.Action("Edit", "Staff", new { id = row.Id, origin = "faculty", search = query, department, page })">View staff / invigilation settings<span class="visually-hidden"> for @row.Name</span></a>
+                }
+            </td></tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="@(tab switch { "semesters" => 2, "departments" => 3, "sections" => 5, "offerings" => 6, _ => 4 })">No matching records. <a href="/academic/@tab">Clear filters</a></td></tr> }
+        </tbody>
+    </table></div>
+    @if (pages > 1)
+    {
+        <nav class="pagination" aria-label="Academic results pages">
+            @if (page > 1) { <a class="button button--secondary" href="@PageUrl(page - 1)">Previous</a> }
+            <span>Page @(page) of @pages</span>
+            @if (page < pages) { <a class="button button--secondary" href="@PageUrl(page + 1)">Next</a> }
+        </nav>
+    }
+</section>
+@if (canChange)
+{
+    @if (tab == "semesters")
+    {
+        <form method="post" action="/academic/semesters/ensure" asp-antiforgery="true" class="workflow-panel">
+            <input type="hidden" name="term" value="@term" />
+            <button class="button button--secondary">Add missing semester master rows</button>
+        </form>
+    }
+    @if (tab == "offerings")
+    {
+        <form method="get" action="/academic/offerings/reset" class="workflow-panel staff-form">
+            <label>Department <select name="department" required><option value="">Choose department</option>
+                @foreach (var item in departments) { <option value="@item.Id" selected="@(item.Id == department)">@item.Name</option> }
+            </select></label>
+            <label>Semester scope <select name="scope" required>
+                <option value="">Choose scope</option><option value="fall">Fall</option><option value="spring">Spring</option><option value="summer">Summer (all semesters)</option>
+                @for (var n = 1; n <= 8; n++) { <option value="@n">Semester @n</option> }
+            </select></label>
+            <button class="button button--secondary">Preview offering reset</button>
+        </form>
+    }
+    <div class="workflow-panel catalog-editor" id="catalog-edit" data-catalog-edit="@(selected is not null ? "true" : "false")">
+        <h2 id="catalog-edit-heading">@(selected is null ? "New record" : $"Edit {selected.Name}")</h2>
+        @if (ViewData["CatalogError"] is string errorMessage) { <p class="feedback--error" role="alert" tabindex="-1" data-focus-feedback>@errorMessage</p> }
+        @if (ViewData["DuplicateOfferingId"] is int duplicate)
+        {
+            <p><a href="/academic/offerings?edit=@duplicate#catalog-edit">Open the existing offering</a></p>
+        }
+        <form method="post" action="@PageUrl(page)" class="staff-form">
+            @Html.AntiForgeryToken()
+            <input name="Id" type="hidden" value="@selected?.Id" />
+            @if (tab is not ("offerings" or "sections"))
+            {
+                <label class="col-md-6">@(tab == "courses" ? "Title" : "Name") <input class="form-control" name="Name" value="@(submitted?.Name ?? selected?.Name)" maxlength="@(tab == "semesters" ? 60 : tab == "courses" ? 120 : 100)" required /></label>
+            }
+            @if (tab is not ("offerings" or "semesters"))
+            {
+                <label class="col-md-6">@(tab == "faculty" ? "Employee number" : "Code") <input class="form-control" name="Code" value="@(submitted?.Code ?? selected?.Code)" maxlength="@(tab == "sections" ? 30 : 20)" required /></label>
+            }
+            @if (tab is "faculty" or "courses" or "sections")
+            {
+                <label class="col-md-6">Department <select class="form-select" name="DepartmentId" required="@(tab != "faculty")">
+                    <option value="">Choose department</option>
+                    @foreach (var item in departments)
+                    {
+                        <option value="@item.Id" selected="@((submitted?.DepartmentId ?? selected?.DepartmentId) == item.Id)">@item.Name</option>
+                    }
+                </select></label>
+            }
+            @if (tab == "offerings")
+            {
+                <label>Department <select data-offering-department>
+                    <option value="">All departments</option>
+                    @foreach (var item in departments)
+                    {
+                        <option value="@item.Id" selected="@((selected?.DepartmentId ?? department) == item.Id)">@item.Name</option>
+                    }
+                </select></label>
+            }
+            @if (tab is "sections" or "offerings")
+            {
+                <label class="col-md-6">@(tab == "sections" ? "Semester" : "Course") <select class="form-select" name="ReferenceId" required>
+                    <option value="">Choose @(tab == "sections" ? "semester" : "course")</option>
+                    @foreach (var item in choices)
+                    {
+                        <option value="@item.Id" data-department="@item.DepartmentId" selected="@((submitted?.ReferenceId ?? selected?.ReferenceId) == item.Id)">@item.Name @item.Detail</option>
+                    }
+                </select></label>
+            }
+            @if (tab == "sections")
+            {
+                <label class="col-md-6">Confirmed student count <input class="form-control" type="number" min="1" max="100000" name="Students" value="@(submitted?.Students ?? selected?.Students)" /></label>
+            }
+            @if (tab == "offerings")
+            {
+                <label class="col-md-6">Section <select class="form-select" name="SectionId" required>
+                    <option value="">Choose section</option>
+                    @foreach (var item in sections)
+                    {
+                        <option value="@item.Id" data-department="@item.DepartmentId" selected="@((submitted?.SectionId ?? selected?.SectionId) == item.Id)">@item.Code · @item.Detail</option>
+                    }
+                </select></label>
+                <label class="col-md-6">Instructor <select class="form-select" name="InstructorId" required>
+                    <option value="">Choose instructor</option>
+                    @foreach (var item in faculty)
+                    {
+                        <option value="@item.Id" selected="@((submitted?.InstructorId ?? selected?.InstructorId) == item.Id)">@item.Name</option>
+                    }
+                </select></label>
+            }
+            @if (tab == "faculty")
+            {
+                <label class="col-md-6">Designation <input class="form-control" name="Designation" value="@(submitted?.Designation ?? selected?.Designation)" maxlength="60" /></label>
+                <label class="col-md-6">Confirmed email <input class="form-control" type="email" name="Email" value="@(submitted?.Email ?? selected?.Email)" maxlength="256" readonly="@(selected?.Linked == true)" /></label>
+            }
+            <div class="staff-form__actions"><button class="button button--primary">@(selected is null ? "Add record" : "Save changes")</button>
+                @if (selected is not null) { <a class="button button--secondary" href="@(PageUrl(page) + "#catalog-" + selected.Id)" data-catalog-cancel>Cancel editing</a> }
+            </div>
+        </form>
+    </div>
+}

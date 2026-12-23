@@ -1,0 +1,44 @@
+@model ExamDuty.Core.Abstractions.TimetablePreview
+@{ ViewData["Title"] = "Timetable import"; }
+<header class="page-heading"><div><h1>Timetable import</h1><p>Validate and review a structured examination timetable before saving it.</p></div></header>
+<section class="workflow-panel">
+    <h2>Choose a dataset</h2>
+    <p>Upload a Vigil timetable JSON file up to 512 KB. Include a department, source metadata, session window, and dated course entries with section and instructor. The combined campus seed and PDF, Excel and CSV files use different formats.</p>
+    <p><a href="/timetable/sample.json">Download a fictional sample</a></p>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <form action="/timetable/preview" method="post" enctype="multipart/form-data" asp-antiforgery="true" class="staff-form">
+        <label>Vigil JSON file <input type="file" name="dataset" accept=".json,application/json" required /></label>
+        <label class="check-row"><input type="checkbox" name="excludeFlagged" value="true" /> Exclude flagged entries from the operational schedule</label>
+        <button class="button button--primary">Preview import</button>
+    </form>
+</section>
+@if (Model is not null)
+{
+    <section class="workflow-panel">
+        <h2>@Model.Dataset.Name</h2>
+        <p>@Model.Dataset.DepartmentName · @Model.Dataset.SourceFile · @Model.Dataset.Entries.Length source entries</p>
+        <p>@Model.Dataset.Entries.Min(x => x.Date).ToString("dd MMM yyyy") to @Model.Dataset.Entries.Max(x => x.Date).ToString("dd MMM yyyy") · @Model.Dataset.Entries.Count(x => x.ReviewRequired) flagged</p>
+        <p><a href="/timetable">Cancel preview or choose another file</a></p>
+        <p>@Model.Faculty faculty · @Model.Courses courses · @Model.Sections sections · @Model.Selected.Count of @Model.Dataset.Entries.Length entries selected</p>
+        <p>@Model.Dataset.SessionLabel · @Model.Dataset.Start.ToString("HH:mm")–@Model.Dataset.End.ToString("HH:mm") PKT</p>
+        <ul>@foreach (var warning in Model.Warnings) { <li>@warning</li> }</ul>
+        <details><summary>Review source cells</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Source timetable">
+            <table class="staff-table"><thead><tr><th>Source</th><th>Date</th><th>Section</th><th>Course</th><th>Instructor</th><th>Review</th></tr></thead>
+            <tbody>@foreach (var row in Model.Dataset.Entries)
+            {
+                <tr><td>Page @row.Page · @row.Cell</td><td>@row.Date.ToString("dd MMM yyyy")</td><td>@row.Section</td><td>@row.Course</td><td>@row.Instructor</td><td>@(!Model.Selected.Contains(row) ? "Excluded" : row.ReviewRequired ? "Flagged" : "Ready")</td></tr>
+            }</tbody></table>
+        </div></details>
+        @if (Model.AlreadyImported) { <p>This timetable is already imported.</p> }
+        else
+        {
+            <form action="/timetable/import" method="post" asp-antiforgery="true" class="staff-form">
+                <input type="hidden" name="dataset" value="@ViewData["Dataset"]" />
+                <input type="hidden" name="excludeFlagged" value="@(ViewData["ExcludeFlagged"] is true ? "true" : "false")" />
+                <label class="check-row"><input type="checkbox" name="demo" value="true" /> Use demonstration counts (32 students per section), group same-course sections, and reserve instructors during their exams</label>
+                <label class="check-row"><input type="checkbox" name="acknowledge" value="true" required /> I reviewed the warnings and selected entries</label>
+                <button class="button button--primary">Confirm import</button>
+            </form>
+        }
+    </section>
+}

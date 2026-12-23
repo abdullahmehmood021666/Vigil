@@ -1,0 +1,53 @@
+@font-face { font-family: Inter; src: url("../fonts/inter.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Manrope; src: url("../fonts/manrope.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../fonts/ibmplexmono.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  color-scheme: light;
+  --paper: #eef3fa;
+  --paper-raised: #fff;
+  --paper-sunken: #e6edf7;
+  --ink: #182c49;
+  --ink-soft: #465873;
+  --rule: #d7e1ef;
+  --line-strong: #7487a1;
+  --teal: #08776e;
+  --stamp: #b22d48;
+  --moss: #15734a;
+  --draft-ink: #8e510a;
+  --plum: #674ac4;
+  --blue: #245dbb;
+  --on-accent: #fff;
+  --shadow: 0 14px 44px rgb(24 44 73 / 12%);
+  --font-body: Inter, system-ui, sans-serif;
+  --font-heading: Manrope, Inter, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
+  --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem;
+  --radius-sm: .55rem; --radius: .85rem; --radius-lg: 1.35rem;
+  --focus: #5147d7;
+  --quick: 160ms; --medium: 260ms; --stage: 420ms; --cinematic: 680ms;
+  --ease: cubic-bezier(.2,.75,.25,1);
+  --rail-width: 15.75rem;
+  --toolbar-height: 4.5rem;
+}
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --paper: #080f20;
+  --paper-raised: #142238;
+  --paper-sunken: #1c2c45;
+  --ink: #f1f6fe;
+  --ink-soft: #b3c4dd;
+  --rule: #2c3f5d;
+  --line-strong: #8198b7;
+  --teal: #2dd4bf;
+  --stamp: #ff9bad;
+  --moss: #77e0a7;
+  --draft-ink: #f6c476;
+  --plum: #c0a9ff;
+  --blue: #8ebcff;
+  --on-accent: #0b1629;
+  --shadow: 0 18px 52px rgb(0 0 0 / 34%);
+  --focus: #a78bfa;
+}
+:root, [data-role="coordinator"] { --accent: var(--teal); }
+[data-role="admin"] { --accent: var(--plum); }
+[data-role="staff"] { --accent: var(--blue); }

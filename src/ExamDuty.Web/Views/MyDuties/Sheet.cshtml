@@ -1,0 +1,84 @@
+@model ExamDuty.Web.ViewModels.DutySheetViewModel
+@{
+    ViewData["Title"] = Model.OwnSheet ? "My duties" : "Staff duty sheet";
+    var personal = Model.OwnSheet && !Model.Print;
+    var localNow = DateTime.UtcNow.AddHours(5);
+    var today = DateOnly.FromDateTime(localNow);
+    var now = TimeOnly.FromDateTime(localNow);
+    var next = personal ? Model.Duties.FirstOrDefault(duty => duty.Date > today || (duty.Date == today && duty.Ends > now)) : null;
+}
+<section class="duty-sheet @(personal ? "personal-desk" : "workflow-panel") @(Model.Print ? "duty-sheet--print" : null)">
+    <header class="workspace-heading">
+        <div><h1>@ViewData["Title"]</h1><p>@Model.Name · @Model.Period @if (Model.Department is not null) { <span>· @Model.Department</span> }</p></div>
+        @if (Model.Version > 0) { <span class="stamp stamp--published">Published version @Model.Version</span> }
+    </header>
+    @if (personal && Model.Version > 0)
+    {
+        <div class="personal-overview">
+            <section class="personal-next" aria-labelledby="next-duty"><div><p class="eyebrow">@((next?.Date == today && next.Starts <= now) ? "In progress" : "Next duty")</p>
+                <h2 id="next-duty">@(next?.CourseTitle ?? "No upcoming duties")</h2>
+                @if (next is not null) { <p>@next.Date.ToString("dddd, dd MMMM") · @next.Starts.ToString("HH:mm")–@next.Ends.ToString("HH:mm") PKT · @next.Room</p> }
+                else if (Model.Duties.Count > 0) { <p>Your previous duties are listed below.</p> }</div>
+                <div class="page-actions"><a href="/my-duties/print" class="button button--secondary no-print">Print sheet</a><a href="/my-duties/export.csv" class="button button--secondary no-print">Download CSV</a></div>
+            </section>
+            <dl class="personal-totals"><div><dt>Published duties</dt><dd>@Model.Duties.Count</dd></div><div><dt>Duty hours</dt><dd>@Model.Duties.Sum(item => item.Hours).ToString("0.##")</dd></div></dl>
+        </div>
+    }
+    @if (Model.Version == 0)
+    {
+        <div class="workspace-banner"><div><h2>No published duties yet</h2><p>Your duties will appear when the exam coordinator publishes the roster.</p></div><partial name="_WorkspaceImage" /></div>
+    }
+    else
+    {
+        @if (!personal) { <p>@Model.Duties.Count duties · @Model.Duties.Sum(item => item.Hours).ToString("0.##") hours
+            @if (Model.PublishedAt.HasValue) { <span> · Issued @Model.PublishedAt.Value.AddHours(5).ToString("dd MMM yyyy HH:mm") PKT</span> }
+        </p> }
+        @if (Model.Print) { <p class="no-print">Use your browser’s Print command to print this sheet. <a href="/my-duties">Back to My Duties</a></p> }
+        @if (Model.Print || !Model.OwnSheet)
+        {
+            <partial name="_DutyTable" model="Model.Duties" />
+        }
+        else if (Model.Duties.Count == 0)
+        {
+            <p>You have no duties in this version.</p>
+        }
+        else
+        {
+            <div class="workflow-panel"><h2>Published schedule</h2>
+            @foreach (var group in Model.Duties.GroupBy(item => item.Date))
+            {
+                <section aria-labelledby="duties-@group.Key.ToString("yyyyMMdd")">
+                    <h2 class="duty-date" id="duties-@group.Key.ToString("yyyyMMdd")">@group.Key.ToString("dddd, dd MMMM")</h2>
+                    <ul class="duty-tickets">
+                        @foreach (var duty in group)
+                        {
+                            <li class="duty-ticket"><time>@duty.Starts.ToString("HH:mm")–@duty.Ends.ToString("HH:mm") PKT</time><strong>@duty.CourseTitle</strong><small>@duty.CourseCode · @duty.Room</small></li>
+                        }
+                    </ul>
+                </section>
+            }
+            </div>
+        }
+    }
+    @if (personal && Model.Teaching.Count > 0)
+    {
+        <section class="workflow-panel" aria-labelledby="teaching-heading">
+            <h2 id="teaching-heading">Courses I teach</h2>
+            <ul>@foreach (var course in Model.Teaching) { <li>@course.Title · @course.Section</li> }</ul>
+        </section>
+    }
+    @if (Model.OwnSheet && !Model.Print)
+    {
+        <section class="workflow-panel no-print" aria-labelledby="notices-heading">
+            <h2 id="notices-heading">Notices (@Model.Notices.Count unread)</h2>
+            @if (Model.Notices.Count == 0) { <p>No unread notices.</p> }
+            @foreach (var notice in Model.Notices)
+            {
+                <form class="record-row" method="post" action="/my-duties/notices/@notice.Id/read" asp-antiforgery="true">
+                    <p>@notice.Message</p>
+                    <button class="text-button" type="submit">Mark as read</button>
+                </form>
+            }
+        </section>
+    }
+</section>

@@ -1,0 +1,82 @@
+@model ExamDuty.Web.ViewModels.Dashboard.DashboardViewModel
+@using ExamDuty.Infrastructure.Identity
+@{
+    ViewData["Title"] = "Overview";
+    var name = User.FindFirst(VigilPrincipalFactory.DisplayNameClaim)?.Value;
+    var past = Model.Upcoming.Count == 0;
+    var exams = past ? Model.RecentExams : Model.Upcoming;
+    var metrics = new (string Icon, string Label, int Number, string? Detail)[] {
+        ("calendar", "Exam sessions", Model.ExamSessionCount, $"{Model.RoomCount} room sessions"),
+        ("roster", "Required duties", Model.RequiredInvigilators, null),
+        ("check", "Assigned duties", Model.AssignedDuties, null),
+        ("activity", "Vacant places", Model.VacancyCount, null)
+    };
+}
+<section class="dashboard coordinator-desk">
+    <header class="page-heading">
+        <div>@if (name is not null) { <p class="section-label">Welcome, @name</p> }
+            <h1>Exam duty overview</h1><p>@(Model.PeriodName ?? "Set up an examination period to begin.")</p>
+        </div>
+        <div class="action-row">
+            <a class="button button--secondary" href="/schedule">Manage schedule</a>
+            @if (Model.HasActivePeriod) { <a class="button button--primary" href="/roster">Open roster <span aria-hidden="true">→</span></a> }
+        </div>
+    </header>
+    @if (ViewData["AcademicSummary"] is (string Label, int Count, string Link)[] totals && totals[0].Count > 0)
+    {
+        <dl class="summary-grid" aria-label="Academic and campus overview">
+            @foreach (var item in totals)
+            {
+                <div class="summary-card"><dt><a href="@item.Link">@item.Label</a></dt><dd>@item.Count</dd></div>
+            }
+        </dl>
+    }
+    @if (Model.HasActivePeriod)
+    {
+        <dl class="summary-grid" aria-label="Active period summary">
+            @foreach (var metric in metrics)
+            {
+                <div class="summary-card @(metric.Icon == "activity" && metric.Number > 0 ? "summary-card--attention" : null)">
+                    <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#@metric.Icon" /></svg><dt>@metric.Label</dt><dd>@metric.Number</dd>
+                    @if (metric.Detail is not null) { <small>@metric.Detail</small> }
+                </div>
+            }
+        </dl>
+        <div class="desk-grid">
+            <section class="workflow-panel coverage-panel">
+                <h2>Roster coverage</h2>
+                @if (Model.RequiredInvigilators > 0)
+                {
+                    <div class="coverage-value"><strong>@Model.Coverage%</strong><span>@Model.AssignedDuties of @Model.RequiredInvigilators duties assigned</span></div>
+                    <progress max="100" value="@Model.Coverage" aria-label="Duty coverage">@Model.Coverage%</progress>
+                    <p>@(Model.VacancyCount == 0 ? "All required duties have an invigilator." : $"{Model.VacancyCount} places still need an invigilator.")</p>
+                }
+                else { <p>Add room requirements to see coverage.</p> }
+                <div class="action-row"><span class="stamp @(Model.RosterStatus == "Published" ? "stamp--published" : Model.RosterStatus == "Revising" ? "stamp--revising" : "stamp--draft")">@(Model.RosterStatus ?? "No draft")</span><a href="/versions">@(Model.PublishedVersion > 0 ? $"Published version {Model.PublishedVersion}" : "Review publication")</a></div>
+            </section>
+            <section class="workflow-panel">
+                <h2>@(past ? "Recent exams" : "Upcoming exams")</h2>
+                @if (past) { <p class="muted">No future exam starts in this period.</p> }
+                <ol class="exam-list">
+                    @foreach (var exam in exams) { <li><time datetime="@exam.Date.ToString("yyyy-MM-dd")">@exam.Date.ToString("dd MMM") <span>@exam.Start.ToString("HH:mm")</span></time><div><strong>@exam.Title</strong><small>@exam.Code · @exam.Rooms room(s)</small></div></li> }
+                </ol>
+            </section>
+        </div>
+        <div class="desk-grid">
+            <section class="workflow-panel">
+                <h2>Staff availability</h2><dl class="readiness-list"><div><dt>Active staff</dt><dd>@Model.ActiveStaff</dd></div><div><dt>With recorded unavailability in this period</dt><dd>@Model.StaffWithUnavailability</dd></div></dl>
+                <a href="/staff">Review staff →</a>
+            </section>
+            <section class="workflow-panel">
+                <h2>Recent activity</h2>
+                @if (Model.Activity.Count == 0) { <p>Operational changes will appear here.</p> }
+                @foreach (var item in Model.Activity) { <div class="record-row"><strong>@item.Summary</strong><br /><small>@item.At.AddHours(5).ToString("dd MMM yyyy HH:mm") PKT</small></div> }
+                <a href="/history">Open history →</a>
+            </section>
+        </div>
+    }
+    else
+    {
+        <section class="workflow-panel"><h2>No active exam period</h2><p>Set the period dates, then add exam sessions, rooms and staffing requirements.</p></section>
+    }
+</section>

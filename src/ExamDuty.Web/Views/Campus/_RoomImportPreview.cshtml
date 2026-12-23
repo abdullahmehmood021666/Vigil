@@ -1,0 +1,51 @@
+@using ExamDuty.Infrastructure.Services
+@model RoomImportPreview
+<dialog class="site-dialog catalog-dialog" id="room-import-preview" aria-labelledby="room-preview-heading" open data-open-dialog>
+    <h2 id="room-preview-heading">Review room import</h2>
+    @if (Model.Error is { } error)
+    {
+        <p class="feedback--error" role="alert">@error</p>
+    }
+    @if (Model.Rows.Count > 0)
+    {
+        <p><strong>@Model.Rows.Count total · @Model.ValidCount valid · @(Model.Rows.Count - Model.ValidCount) invalid</strong></p>
+        @if (!Model.CanImport)
+        {
+            <p>Correct all errors and preview the file again before importing.</p>
+        }
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Room import records">
+            <table class="staff-table">
+                <thead><tr><th scope="col">Room</th><th scope="col">Building and floor</th><th scope="col">Type</th><th scope="col">Seats (normal / exam)</th><th scope="col">Department</th><th scope="col">Room details</th><th scope="col">Validation</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    var floor = row.Floor is int level && row.Building is not null
+                        ? CampusService.DisplayFloor(row.Building, level, ViewData["Evaluation"] is true) : (int?)null;
+                    <tr>
+                        <th scope="row">@(row.Input.Code.Length > 0 ? row.Input.Code : "Missing code")</th>
+                        <td>@(row.Building?.Name ?? "Unknown building")<br />@(floor is null ? "Unknown floor" : floor == 0 ? "Ground" : $"Floor {floor}")</td>
+                        <td>@row.Input.RoomType</td>
+                        <td>@row.Input.NormalCapacity / @row.Input.ExamCapacity</td>
+                        <td>@(row.Department ?? (row.Input.DepartmentId.HasValue ? "Unknown department" : "None"))</td>
+                        <td>@(row.Input.IsShared ? "Shared campus resource" : "Department room")<br />@(row.Input.Active ? "Active" : "Inactive")<br />@(row.Input.IsSynthetic ? "Synthetic" : "Non-synthetic")</td>
+                        <td>
+                            @if (row.Errors.Count == 0) { <span>Valid</span> }
+                            else { <ul class="feedback--error">@foreach (var issue in row.Errors) { <li>@issue</li> }</ul> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="page-actions">
+        @if (Model.CanImport && ViewData["RoomImportToken"] is string token)
+        {
+            <form method="post" action="/campus/rooms/import/confirm" asp-antiforgery="true">
+                <input type="hidden" name="previewToken" value="@token" />
+                <button type="submit" class="button button--primary">Confirm import</button>
+            </form>
+        }
+        <a class="button button--secondary" href="/campus#room-import" autofocus>Cancel</a>
+    </div>
+</dialog>

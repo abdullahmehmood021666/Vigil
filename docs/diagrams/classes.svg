@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="542" viewBox="0 0 1180 542" role="img" aria-label="Service responsibilities">
+  <rect width="1180" height="542" fill="#F4EFE6"/>
+  <g font-family="Georgia, serif" fill="#1B1F2A">
+    <text x="45" y="48" font-size="28" font-weight="bold">Vigil · Service responsibilities</text>
+    <g font-size="15" font-family="system-ui, sans-serif">
+    <text x="45" y="93" fill="#17463F" font-weight="bold">COMPONENTS</text>
+    <text x="385" y="93" fill="#17463F" font-weight="bold">RELATIONSHIPS</text>
+  <g><rect x="45" y="111" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="133">RosterAllocationService</text></g>
+  <g><rect x="45" y="155" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="177">ReplacementService</text></g>
+  <g><rect x="45" y="199" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="221">PublishService</text></g>
+  <g><rect x="45" y="243" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="265">Allocator</text></g>
+  <g><rect x="45" y="287" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="309">RuleValidator</text></g>
+  <g><rect x="45" y="331" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="353">AppDbContext</text></g>
+  <g><rect x="45" y="375" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="397">IRealtimeNotifier</text></g>
+  <g><rect x="45" y="419" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="441">SignalRNotifier</text></g>
+  <text x="385" y="133">RosterAllocationService → Allocator · allocates</text>
+  <text x="385" y="177">Allocator → RuleValidator · validates</text>
+  <text x="385" y="221">ReplacementService → RuleValidator · validates</text>
+  <text x="385" y="265">PublishService → RuleValidator · validates</text>
+  <text x="385" y="309">RosterAllocationService → AppDbContext · persists</text>
+  <text x="385" y="353">ReplacementService → AppDbContext · persists</text>
+  <text x="385" y="397">PublishService → AppDbContext · persists</text>
+  <text x="385" y="441">PublishService → IRealtimeNotifier · notifies</text>
+  <text x="385" y="485">SignalRNotifier → IRealtimeNotifier · implements</text>
+    </g>
+  </g>
+</svg>

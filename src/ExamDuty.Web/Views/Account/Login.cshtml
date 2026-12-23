@@ -1,0 +1,68 @@
+@model ExamDuty.Web.ViewModels.Account.LoginViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Exam duty management";
+    ViewData["PublicStage"] = Model.Stage;
+    var presentation = Model.Presentation;
+}
+<section class="cinema-hero" data-auth-flow>
+    <partial name="_LoginCinema" />
+    <div class="cinema-stage cinema-welcome" data-auth-stage="welcome" hidden="@(Model.Stage != "welcome")">
+        <p class="section-label"><span></span> Exam duty management</p>
+        <h1 tabindex="-1">Every exam.<br />Every duty.<br /><em>In sync.</em></h1>
+        <p class="cinema-intro">Build an exam roster, resolve staffing conflicts, and keep every invigilator informed.</p>
+        <div class="action-row"><a asp-route="LoginGet" asp-route-signin="true" class="button button--cinema" data-auth-go="roles">Sign in <span aria-hidden="true">↗</span></a></div>
+    </div>
+    <div class="cinema-stage cinema-roles" data-auth-stage="roles" hidden="@(Model.Stage != "roles")">
+        <a asp-route="LoginGet" class="button button--outline auth-back" data-auth-go="welcome"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back" /></svg> Welcome</a>
+        <h1 tabindex="-1">Who are you?</h1>
+        <p>Choose how you use Vigil. For simultaneous sign-ins, open each role in a separate browser profile.</p>
+        <div class="role-options">
+            @foreach (var (key, role) in ExamDuty.Web.ViewModels.Account.LoginViewModel.Presentations)
+            {
+                <a asp-route="LoginGet" asp-route-experience="@key" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="role-option" draggable="true"
+                   data-account-type="@key" data-role="@role.Role" data-heading="@role.Heading" data-description="@role.Description" data-help="@role.Help">
+                    <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#@role.Icon" /></svg>
+                    <strong>@role.Role</strong><span>@role.Summary</span>
+                </a>
+            }
+        </div>
+    </div>
+    <div id="sign-in" class="cinema-stage auth-panel" data-auth-stage="form" data-role="@Model.Experience" hidden="@(Model.Stage != "form")">
+        <a asp-route="LoginGet" asp-route-signin="true" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="button button--secondary auth-back" data-auth-go="roles"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back" /></svg> Change account type</a>
+        <div class="auth-role"><img src="/img/vigil-mark-80.webp" alt="" width="36" height="36" /><p class="section-label" data-role-label>@presentation.Role</p></div>
+        <h1 tabindex="-1" data-role-heading>@presentation.Heading</h1>
+        <p data-role-description>@presentation.Description</p>
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert" tabindex="-1"></div>
+        <form asp-route="LoginPost" asp-route-returnUrl="@(ViewData["ReturnUrl"])" method="post" data-progress-form>
+            <input asp-for="Experience" type="hidden" data-account-experience />
+            <div class="field">
+                <label asp-for="Email"></label>
+                <div class="auth-input"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail" /></svg><input asp-for="Email" autocomplete="username" inputmode="email" aria-describedby="email-error" /></div>
+                <span id="email-error" asp-validation-for="Email" class="field__error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password"></label>
+                <div class="auth-input password-control"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock" /></svg><input asp-for="Password" autocomplete="current-password" aria-describedby="password-error" /><partial name="_PasswordToggle" model="@("Password")" /></div>
+                <span id="password-error" asp-validation-for="Password" class="field__error"></span>
+            </div>
+            <label class="check-row" asp-for="RememberMe"><input asp-for="RememberMe" /> Keep me signed in on this device</label>
+            <button type="submit" class="button button--primary auth-submit">Sign in</button>
+            <p data-progress role="status" hidden>Signing in…</p>
+        </form>
+        <p class="auth-help" data-role-help>@presentation.Help</p>
+    </div>
+    <a class="cinema-scroll icon-button" href="#discover" data-welcome-nav aria-label="Scroll to the workflow"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chevron" /></svg></a>
+</section>
+<section id="discover" class="public-story">
+    <div class="story-copy"><p class="section-label">From schedule to publication</p><h2>One workspace for the whole exam cycle.</h2><p>See what needs coverage, allocate fairly, and give staff one place to find their latest duties.</p></div>
+    <ol class="story-steps"><li>Set up exams</li><li>Allocate duties</li><li>Review coverage</li><li>Publish the roster</li><li>Notify staff</li></ol>
+    <div class="story-feature">
+        <img src="/media/optimized/about-writing.webp" width="760" height="500" alt="Illustration of a paper roster" loading="lazy" />
+        <div><h2>Know what changed.</h2><p>Published rosters stay fixed. When a revision changes a duty, the affected invigilator gets a notice.</p><a href="/about">Learn how Vigil works →</a></div>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/js/cinema.js" asp-append-version="true" type="module"></script>
+    <script src="~/js/auth-flow.js" asp-append-version="true" type="module"></script>
+}

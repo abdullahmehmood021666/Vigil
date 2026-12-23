@@ -1,0 +1,163 @@
+@using ExamDuty.Core.Domain
+@using ExamDuty.Core.Abstractions
+@model IReadOnlyList<Room>
+@{
+    ViewData["Title"] = "Campus infrastructure";
+    var buildings = (IReadOnlyList<Building>)ViewData["Buildings"]!;
+    var departments = (IReadOnlyList<Department>)ViewData["Departments"]!;
+    var reservations = (IReadOnlyList<RoomReservation>)ViewData["Reservations"]!;
+    var options = ViewData["Options"] as IReadOnlyDictionary<int, RoomOption>;
+    var inventoryPages = (int)ViewData["InventoryPages"]!;
+    var inventoryPage = (int)ViewData["InventoryPage"]!;
+    var bookingRooms = (IReadOnlyList<string>)ViewData["BookingRooms"]!;
+    var bookingPage = (int)ViewData["BookingPage"]!;
+    var bookingPages = (int)ViewData["BookingPages"]!;
+    var bookingFields = new[] { "bookingBuilding", "bookingRoom", "bookingFrom", "bookingTo", "bookingDepartment", "bookingKind" };
+    var inventoryFields = new[] { "code", "building", "floor", "minimum", "active", "department", "date", "exam" };
+    string KindName(RoomReservationKind kind) => kind switch
+    {
+        RoomReservationKind.DepartmentBooking => "Department booking",
+        RoomReservationKind.AcademicActivity => "Academic activity",
+        RoomReservationKind.TemporaryClosure => "Temporary closure",
+        _ => "Maintenance"
+    };
+    var gridSelection = ViewData["RoomGrid"] as ExamDuty.Infrastructure.Services.RoomGrid;
+    var evaluation = ViewData["Evaluation"] is true;
+    var filters = Context.Request.Query;
+}
+<header class="page-heading"><div><h1>Campus infrastructure</h1><p>Manage rooms, examination capacity and time-specific bookings.</p></div><a href="/campus/allocation" class="button button--secondary">Room allocation</a></header>
+@if (TempData["StatusMessage"] is string success) { <p class="status-message" role="status">@success</p> }
+@if (TempData["ErrorMessage"] is string error) { <p class="feedback--error" role="alert">@error</p> }
+@if (gridSelection is { } grid)
+{
+    <partial name="_RoomGrid" model="grid" />
+}
+<section class="workflow-panel" id="inventory">
+    <h2>Room inventory</h2>
+    <form method="get" action="/campus" class="staff-form">
+        <label>Room code <input type="search" name="code" value="@filters["code"]" /></label>
+        <label>Building <select name="building"><option value="">Any</option>@foreach (var item in buildings) { <option value="@item.Id" selected="@(filters["building"] == item.Id.ToString())">@item.Name</option> }</select></label>
+        <label>Floor <input type="number" min="0" max="9" name="floor" value="@filters["floor"]" /></label>
+        <label>Minimum exam capacity <input type="number" min="1" name="minimum" value="@filters["minimum"]" /></label>
+        <label>Status <select name="active"><option value="">Any</option><option value="true" selected="@(filters["active"] == "true")">Active</option><option value="false" selected="@(filters["active"] == "false")">Inactive</option></select></label>
+        <label>Department <select name="department"><option value="">Any</option>@foreach (var item in departments) { <option value="@item.Id" selected="@(filters["department"] == item.Id.ToString())">@item.Name</option> }</select></label>
+        <label>Availability date <input type="date" name="date" value="@filters["date"]" /></label>
+        @if (filters["exam"].Count > 0) { <input type="hidden" name="exam" value="@filters["exam"]" /> }
+        @foreach (var key in bookingFields.Append("bookingPage")) { if (filters[key].Count > 0) { <input type="hidden" name="@key" value="@filters[key]" /> } }
+        <button class="button button--secondary">Filter rooms</button>
+        <a href="@("/campus" + QueryString.Create(bookingFields.Select(x => new KeyValuePair<string, string?>(x, filters[x].ToString()))) + "#inventory")">Clear room filters</a>
+    </form>
+    <p>@ViewData["InventoryCount"] matching rooms</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Room inventory"><table class="staff-table">
+        <thead><tr><th>Room</th><th>Building and floor</th><th>Type</th><th>Seats (normal / exam)</th><th>Access</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>@foreach (var room in Model)
+        {
+            <tr><th scope="row">@room.Name @if (room.IsSynthetic) { <small>Synthetic</small> }</th><td>@(room.Building?.Name ?? room.Location) @if (room.Floor is int level) { <small>@(evaluation && room.Building?.Code is "L" or "Q" or "I" ? $"Floor {level + 1}" : level == 0 ? "Ground" : $"Floor {level}")</small> }</td><td>@room.RoomType</td><td>@(room.NormalCapacity?.ToString() ?? "Unknown") / @(room.ExamCapacity?.ToString() ?? "Unknown")</td><td>@(room.IsShared ? "Shared" : room.Department?.Name ?? "Restricted")</td><td>@(options?.GetValueOrDefault(room.Id)?.Status ?? (room.IsActive ? "Active" : "Inactive"))</td>
+            <td><details id="room-@room.Id"><summary>Edit room</summary><partial name="_RoomForm" model="room" /></details></td></tr>
+        }</tbody>
+    </table></div>
+    @if (Model.Count == 0) { <p>No rooms match these filters.</p> }
+    @if (inventoryPages > 1)
+    {
+        var roomQuery = QueryString.Create(inventoryFields.Concat(bookingFields).Select(x => new KeyValuePair<string, string?>(x, filters[x].ToString())));
+        <nav class="pagination" aria-label="Room inventory pages">
+            @if (inventoryPage > 1) { <a href="@("/campus" + roomQuery.Add("inventoryPage", (inventoryPage - 1).ToString()) + "#inventory")">Previous</a> }
+            <span>Page @inventoryPage of @inventoryPages</span>
+            @if (inventoryPage < inventoryPages) { <a href="@("/campus" + roomQuery.Add("inventoryPage", (inventoryPage + 1).ToString()) + "#inventory")">Next</a> }
+        </nav>
+    }
+</section>
+<div class="desk-grid">
+    <section class="workflow-panel"><h2>Add room</h2><partial name="_RoomForm" model="new Room()" />
+        <h3 id="room-import">Import room list</h3>
+        <p>Upload up to 250 new rooms. Use a building code or an existing building ID. <a href="~/samples/rooms.json" download>Download sample JSON</a>.</p>
+        <form method="post" action="/campus/rooms/import" enctype="multipart/form-data" asp-antiforgery="true">
+            <label>Room JSON <input type="file" name="file" accept=".json" required /></label>
+            <button class="button button--secondary">Preview import</button>
+        </form>
+        @if (ViewData["RoomImportPreview"] is ExamDuty.Infrastructure.Services.RoomImportPreview preview)
+        {
+            <partial name="_RoomImportPreview" model="preview" />
+        }
+    </section>
+    <section class="workflow-panel"><h2>Buildings</h2>
+        @foreach (var block in buildings.Append(new Building { FirstRoomNumber = 101, LastRoomNumber = 222 }))
+        {
+            <details open="@(block.Id == 0)"><summary>@(block.Id == 0 ? "Add building" : $"{block.Code} · {block.Name}")</summary>
+                <form method="post" action="/campus/buildings" asp-antiforgery="true" class="staff-form staff-form--single">
+                    <input type="hidden" name="id" value="@block.Id" />
+                    <label>Block code <input name="code" value="@block.Code" maxlength="4" required /></label>
+                    <label>Building name <input name="name" value="@block.Name" maxlength="80" required /></label>
+                    <label>First room number <input type="number" name="firstRoomNumber" value="@block.FirstRoomNumber" required /></label>
+                    <label>Last room number <input type="number" name="lastRoomNumber" value="@block.LastRoomNumber" required /></label>
+                    <button class="button button--secondary">Save building</button>
+                </form>
+            </details>
+        }
+    </section>
+</div>
+<section class="workflow-panel" id="reservations">
+    <h2>Reservations and closures</h2>
+    <form id="new-booking" method="post" action="/campus/reservations" asp-antiforgery="true" class="staff-form">
+        @if (gridSelection is not null)
+        {
+            <input type="hidden" name="block" value="@gridSelection.Block.Code" />
+            <input type="hidden" name="level" value="@gridSelection.Floor" />
+            <input type="hidden" name="day" value="@gridSelection.Day.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="session" value="@gridSelection.Window.Name" />
+        }
+        <label>Active room code <input name="roomCode" list="booking-room-codes" maxlength="50" autocomplete="off" required /></label>
+        <datalist id="booking-room-codes">
+            @foreach (var name in bookingRooms) { <option value="@name"></option> }
+        </datalist>
+        <label>Department <select name="departmentId"><option value="">None</option>@foreach (var item in departments) { <option value="@item.Id">@item.Name</option> }</select></label>
+        <label>Date <input type="date" name="date" required /></label>
+        <label>Start <input type="time" name="start" required /></label>
+        <label>End <input type="time" name="end" required /></label>
+        <label>Type <select name="kind">@foreach (var kind in Enum.GetValues<RoomReservationKind>()) { <option value="@kind">@KindName(kind)</option> }</select></label>
+        <label>Purpose <input name="purpose" maxlength="100" required /></label>
+        <label>Notes <input name="notes" maxlength="250" /></label>
+        <button class="button button--primary">Reserve room</button>
+    </form>
+    <form method="get" action="/campus#reservations" class="staff-form">
+        @foreach (var key in inventoryFields) { if (filters[key].Count > 0) { <input type="hidden" name="@key" value="@filters[key]" /> } }
+        <label>Building <select name="bookingBuilding"><option value="">All</option>@foreach (var item in buildings) { <option value="@item.Id" selected="@(filters["bookingBuilding"] == item.Id.ToString())">@item.Name</option> }</select></label>
+        <label>Room code <input type="search" name="bookingRoom" value="@filters["bookingRoom"]" /></label>
+        <label>From <input type="date" name="bookingFrom" value="@filters["bookingFrom"]" /></label>
+        <label>To <input type="date" name="bookingTo" value="@filters["bookingTo"]" /></label>
+        <label>Department <select name="bookingDepartment"><option value="">All</option>@foreach (var item in departments) { <option value="@item.Id" selected="@(filters["bookingDepartment"] == item.Id.ToString())">@item.Name</option> }</select></label>
+        <label>Type <select name="bookingKind"><option value="">All</option>@foreach (var kind in Enum.GetValues<RoomReservationKind>()) { <option value="@kind" selected="@(filters["bookingKind"] == kind.ToString())">@KindName(kind)</option> }</select></label>
+        <button class="button button--secondary">Apply booking filters</button>
+        <a href="@("/campus" + QueryString.Create(inventoryFields.Select(x => new KeyValuePair<string, string?>(x, filters[x].ToString()))) + "#reservations")">Clear booking filters</a>
+    </form>
+    <p>@ViewData["BookingCount"] matching reservations</p>
+    @if (reservations.Count == 0) { <p>No reservations in this view.</p> }
+    @foreach (var booking in reservations)
+    {
+        <article class="record-row" id="reservation-@booking.Id"><strong>@booking.Room.Name · @booking.Purpose</strong><p>@booking.Date.ToString("dd MMM yyyy") · @booking.StartTime.ToString("HH:mm")–@booking.EndTime.ToString("HH:mm") PKT · @KindName(booking.Kind) · @booking.Department?.Name @(booking.IsSynthetic ? "· Synthetic" : "")</p>
+            <details><summary>Edit reservation</summary>
+                <form action="/campus/reservations/@booking.Id/edit" method="post" asp-antiforgery="true" class="staff-form">
+                    <input type="hidden" name="roomId" value="@booking.RoomId" />
+                    <label>Department <select name="departmentId"><option value="">None</option>@foreach (var item in departments) { <option value="@item.Id" selected="@(booking.DepartmentId == item.Id)">@item.Name</option> }</select></label>
+                    <label>Date <input type="date" name="date" value="@booking.Date.ToString("yyyy-MM-dd")" required /></label>
+                    <label>Start (PKT) <input type="time" name="start" value="@booking.StartTime.ToString("HH:mm")" required /></label>
+                    <label>End (PKT) <input type="time" name="end" value="@booking.EndTime.ToString("HH:mm")" required /></label>
+                    <label>Type <select name="kind">@foreach (var kind in Enum.GetValues<RoomReservationKind>()) { <option value="@kind" selected="@(booking.Kind == kind)">@KindName(kind)</option> }</select></label>
+                    <label>Purpose <input name="purpose" maxlength="100" value="@booking.Purpose" required /></label>
+                    <label>Notes <input name="notes" maxlength="250" value="@booking.Notes" /></label>
+                    <button class="button button--secondary" data-confirm="Update this reservation?">Save reservation</button>
+                </form>
+            </details>
+            <form method="post" action="/campus/reservations/@booking.Id/remove" asp-antiforgery="true"><button class="text-button" data-confirm="Remove this room reservation?">Remove reservation</button></form>
+        </article>
+    }
+    @if (bookingPages > 1)
+    {
+        var bookingQuery = QueryString.Create(inventoryFields.Concat(bookingFields).Select(x => new KeyValuePair<string, string?>(x, filters[x].ToString())));
+        <nav class="pagination" aria-label="Reservation pages">
+            @if (bookingPage > 1) { <a href="@("/campus" + bookingQuery.Add("bookingPage", (bookingPage - 1).ToString()) + "#reservations")">Previous</a> }
+            <span>Page @bookingPage of @bookingPages</span>
+            @if (bookingPage < bookingPages) { <a href="@("/campus" + bookingQuery.Add("bookingPage", (bookingPage + 1).ToString()) + "#reservations")">Next</a> }
+        </nav>
+    }
+</section>

@@ -1,0 +1,19 @@
+@using ExamDuty.Core.Domain
+@model Room
+@{
+    var buildings = (IReadOnlyList<Building>)ViewData["Buildings"]!;
+    var departments = (IReadOnlyList<Department>)ViewData["Departments"]!;
+}
+<form method="post" action="/campus/rooms" asp-antiforgery="true" class="staff-form staff-form--single">
+    <input type="hidden" name="id" value="@Model.Id" />
+    <label>Room code <input name="code" maxlength="7" value="@Model.Name" required /></label>
+    <label>Building <select name="buildingId" required><option value="">Choose building</option>@foreach (var item in buildings) { <option value="@item.Id" selected="@(Model.BuildingId == item.Id)">@item.Name</option> }</select></label>
+    <label>Room type <input name="roomType" maxlength="40" value="@Model.RoomType" required /></label>
+    <label>Normal seating <input type="number" min="1" name="normalCapacity" value="@Model.NormalCapacity" required /></label>
+    <label>Examination seating <input type="number" min="1" max="300" name="examCapacity" value="@Model.ExamCapacity" required /></label>
+    <label>Owning department <select name="departmentId"><option value="">None</option>@foreach (var item in departments) { <option value="@item.Id" selected="@(Model.DepartmentId == item.Id)">@item.Name</option> }</select></label>
+    <label class="check-row"><input type="checkbox" name="isShared" value="true" checked="@Model.IsShared" /> Shared campus resource</label>
+    <label class="check-row"><input type="checkbox" name="active" value="true" checked="@Model.IsActive" /> Active</label>
+    <label class="check-row"><input type="checkbox" name="isSynthetic" value="true" checked="@Model.IsSynthetic" /> Synthetic information</label>
+    <button class="button button--secondary">Save room</button>
+</form>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="410" viewBox="0 0 1180 410" role="img" aria-label="System architecture">
+  <rect width="1180" height="410" fill="#F4EFE6"/>
+  <g font-family="Georgia, serif" fill="#1B1F2A">
+    <text x="45" y="48" font-size="28" font-weight="bold">Vigil · System architecture</text>
+    <g font-size="15" font-family="system-ui, sans-serif">
+    <text x="45" y="93" fill="#17463F" font-weight="bold">COMPONENTS</text>
+    <text x="385" y="93" fill="#17463F" font-weight="bold">RELATIONSHIPS</text>
+  <g><rect x="45" y="111" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="133">Browser</text></g>
+  <g><rect x="45" y="155" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="177">Razor MVC + Identity</text></g>
+  <g><rect x="45" y="199" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="221">Infrastructure services</text></g>
+  <g><rect x="45" y="243" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="265">Core rules + allocator</text></g>
+  <g><rect x="45" y="287" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="309">SQL Server</text></g>
+  <g><rect x="45" y="331" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="353">SignalR hub</text></g>
+  <text x="385" y="133">Browser → Razor MVC + Identity · HTTP</text>
+  <text x="385" y="177">Razor MVC + Identity → Infrastructure services · use cases</text>
+  <text x="385" y="221">Infrastructure services → Core rules + allocator · rule checks</text>
+  <text x="385" y="265">Infrastructure services → SQL Server · read/write</text>
+  <text x="385" y="309">Infrastructure services → SignalR hub · after commit</text>
+  <text x="385" y="353">SignalR hub → Browser · live notice</text>
+    </g>
+  </g>
+</svg>

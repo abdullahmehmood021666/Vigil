@@ -1,0 +1,9 @@
+@model int
+@{
+    ViewData["Title"] = Model == 404 ? "Page not found" : "Request unavailable";
+}
+<section class="workflow-panel">
+    <h1>@ViewData["Title"]</h1>
+    <p>@(Model == 404 ? "Check the address or use the links above." : "Check your access or return to the home page.")</p>
+    <a href="/">Vigil home</a>
+</section>

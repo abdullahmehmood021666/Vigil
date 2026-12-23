@@ -1,0 +1,145 @@
+@model ExamDuty.Core.Abstractions.SystemDesk
+@using ExamDuty.Infrastructure.Identity
+@{
+    var usersOnly = ViewData["UsersOnly"] as bool? == true;
+    var usersPath = usersOnly ? "/system/users" : "/system";
+    ViewData["Title"] = usersOnly ? "User access" : "System control";
+    var panel = TempData["AccountPanel"] as string;
+    var accountError = panel is null ? null : TempData["ErrorMessage"] as string;
+    var accountSuccess = panel is null ? null : TempData["StatusMessage"] as string;
+    var search = ViewData["Search"] as string;
+}
+<header class="page-heading admin-heading">
+    <div><p class="section-label">System administration</p><h1>@ViewData["Title"]</h1><p>Manage access to Vigil and review account changes.</p></div>
+    <a class="button button--primary" href="#provision-name" data-focus-target="provision-name">Create coordinator</a>
+</header>
+@if (panel is null && TempData["StatusMessage"] is string status) { <p class="status-message" role="status">@status</p> }
+@if (panel is null && TempData["ErrorMessage"] is string error) { <p class="feedback--error" role="alert">@error</p> }
+<dl class="summary-grid admin-summary" aria-label="Account totals">
+    <div class="summary-card"><dt>System users</dt><dd>@Model.Total</dd></div>
+    <div class="summary-card"><dt>Active accounts</dt><dd>@Model.Active</dd></div>
+    <div class="summary-card"><dt>Coordinators</dt><dd>@Model.Coordinators</dd></div>
+    <div class="summary-card"><dt>Staff accounts</dt><dd>@Model.Staff</dd></div>
+</dl>
+@if (ViewData["OperationalTotals"] is (string Label, int Count, string Link)[] totals)
+{
+    <dl class="summary-grid admin-summary" aria-label="Academic and campus totals">
+        @foreach (var item in totals)
+        {
+            <div class="summary-card"><dt><a href="@item.Link">@item.Label</a></dt><dd>@item.Count</dd></div>
+        }
+    </dl>
+}
+<section class="workflow-panel" id="users" aria-labelledby="users-heading">
+    <h2 id="users-heading">User access</h2>
+    <form action="@usersPath" method="get" class="staff-search" role="search">
+        <label for="account-search">Search users</label><input id="account-search" type="search" name="search" value="@search" />
+        <button class="button button--secondary" type="submit">Search</button>
+        @if (!string.IsNullOrWhiteSpace(search)) { <a href="@usersPath#users">Clear search</a> }
+    </form>
+    <div class="table-wrap" role="region" aria-label="User accounts" tabindex="0">
+    <table class="staff-table">
+        <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Access controls</th></tr></thead>
+        <tbody>
+        @if (Model.Accounts.Items.Count == 0) { <tr><td colspan="4">No accounts match this search. <a href="@usersPath#users">Clear search</a></td></tr> }
+        @foreach (var account in Model.Accounts.Items)
+        {
+            var admin = account.Roles.Contains(RoleNames.SuperAdministrator);
+            <tr>
+                <th scope="row">@account.Name<small>@account.Email</small></th>
+                <td>@(account.Roles.Count == 0 ? "No role" : string.Join(", ", account.Roles.Select(role => role == RoleNames.SuperAdministrator ? "Super Administrator" : role)))</td>
+                <td><span class="status-pill @(account.Active ? "status-pill--active" : "status-pill--inactive")">@(account.Active ? "Active" : "Inactive")</span></td>
+                <td>
+                    @if (admin)
+                    {
+                        <span>Protected administrator</span>
+                        @if (panel == "account-" + account.Id && accountError is not null)
+                        {
+                            <p class="feedback--error" role="alert" tabindex="-1" data-focus-feedback>@accountError</p>
+                        }
+                    }
+                    else
+                    {
+                        var accountPanel = "account-" + account.Id;
+                        var resetId = "reset-" + account.Id;
+                        <details id="@accountPanel" open="@(panel == accountPanel)">
+                            <summary>Manage access</summary>
+                            <p>Deactivation blocks sign-in and retains account history.</p>
+                            @if (panel == accountPanel && accountError is not null) { <p class="feedback--error" role="alert" tabindex="-1" data-focus-feedback>@accountError</p> }
+                            @if (panel == accountPanel && accountSuccess is not null) { <p class="status-message" role="status">@accountSuccess</p> }
+                            <form action="/system/users/@account.Id/role" method="post" asp-antiforgery="true" class="inline-form">
+                                <input type="hidden" name="search" value="@search" />
+                                <input type="hidden" name="page" value="@Model.Accounts.Page" />
+                                <input type="hidden" name="usersOnly" value="@(usersOnly ? "true" : "false")" />
+                                <label for="role-@account.Id">Role</label>
+                                <select id="role-@account.Id" name="role">
+                                    <option value="@RoleNames.Coordinator" selected="@(account.Roles.Contains(RoleNames.Coordinator))">Coordinator</option>
+                                    @if (account.CanBeStaff) { <option value="@RoleNames.Staff" selected="@(account.Roles.Contains(RoleNames.Staff))">Staff</option> }
+                                </select>
+                                <button class="button button--secondary" type="submit" data-confirm="Update this account's workspace access?">Save role</button>
+                            </form>
+                            <form action="/system/users/@account.Id/status" method="post" asp-antiforgery="true">
+                                <input type="hidden" name="search" value="@search" />
+                                <input type="hidden" name="page" value="@Model.Accounts.Page" />
+                                <input type="hidden" name="usersOnly" value="@(usersOnly ? "true" : "false")" />
+                                <input type="hidden" name="active" value="@(account.Active ? "false" : "true")" />
+                                <button class="button button--secondary" type="submit" data-confirm="Change sign-in access for this account?">@(account.Active ? "Deactivate" : "Activate")</button>
+                            </form>
+                            <form action="/system/users/@account.Id/reset" method="post" asp-antiforgery="true" class="inline-form">
+                                <input type="hidden" name="search" value="@search" />
+                                <input type="hidden" name="page" value="@Model.Accounts.Page" />
+                                <input type="hidden" name="usersOnly" value="@(usersOnly ? "true" : "false")" />
+                                <label for="reset-@account.Id">Temporary password</label>
+                                <div class="password-control">
+                                    <input id="@resetId" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" aria-describedby="rules-@account.Id" required />
+                                    <partial name="_PasswordToggle" model="resetId" />
+                                </div>
+                                <small id="rules-@account.Id">Use 12–128 characters with uppercase, lowercase, a digit and a symbol.</small>
+                                <button class="button button--secondary" type="submit" data-confirm="Reset this password and sign the user out?">Reset password</button>
+                            </form>
+                        </details>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    <nav class="pagination" aria-label="User pages">
+        @if (Model.Accounts.Page > 1) { <a href="@(usersPath)?page=@(Model.Accounts.Page - 1)&amp;search=@Uri.EscapeDataString(search ?? "")#users">Previous</a> }
+        <span>Page @Model.Accounts.Page of @Math.Max(1, Model.Accounts.PageCount)</span>
+        @if (Model.Accounts.Page < Model.Accounts.PageCount) { <a href="@(usersPath)?page=@(Model.Accounts.Page + 1)&amp;search=@Uri.EscapeDataString(search ?? "")#users">Next</a> }
+    </nav>
+</section>
+<div class="desk-grid admin-bottom">
+    <section class="workflow-panel" id="provision" aria-labelledby="provision-heading">
+        <h2 id="provision-heading">Provision a coordinator</h2>
+        <p><a href="/staff">Create a staff login from a staff record</a></p>
+        <p>Find or create the staff profile, open Edit, then choose Create login.</p>
+        @if (panel == "provision" && accountError is not null) { <p class="feedback--error" role="alert" tabindex="-1" data-focus-feedback>@accountError</p> }
+        @if (panel == "provision" && accountSuccess is not null) { <p class="status-message" role="status">@accountSuccess</p> }
+        <p>Give the temporary password to the new coordinator privately. Vigil requires them to change it at first sign-in.</p>
+        <form action="/system/coordinators" method="post" asp-antiforgery="true" class="staff-form staff-form--single">
+                                <input type="hidden" name="search" value="@search" />
+                                <input type="hidden" name="page" value="@Model.Accounts.Page" />
+                                <input type="hidden" name="usersOnly" value="@(usersOnly ? "true" : "false")" />
+            <div class="field"><label for="provision-name">Display name</label><input id="provision-name" name="name" value="@TempData["CoordinatorName"]" maxlength="100" required /></div>
+            <div class="field"><label for="provision-email">Email address</label><input id="provision-email" name="email" value="@TempData["CoordinatorEmail"]" type="email" maxlength="256" required /></div>
+            <div class="field"><label for="provision-password">Temporary password</label><div class="password-control"><input id="provision-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /><partial name="_PasswordToggle" model="@("provision-password")" /></div></div>
+            <button class="button button--primary" type="submit">Create coordinator</button>
+        </form>
+    </section>
+    @if (!usersOnly)
+    {
+    <section class="workflow-panel" id="activity" aria-labelledby="activity-heading">
+        <h2 id="activity-heading">System activity</h2>
+        @if (Model.Activity.Count == 0) { <p>No account changes have been recorded.</p> }
+        @foreach (var item in Model.Activity)
+        {
+            <article class="record-row"><strong>@item.Summary</strong><p>@item.Actor · @item.At.AddHours(5).ToString("dd MMM yyyy HH:mm") PKT</p>
+            @if (item.Details is not null) { <details><summary>Review change</summary><partial name="_AuditValues" model="item.Details" /></details> }
+            </article>
+        }
+    </section>
+    }
+</div>

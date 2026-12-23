@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="410" viewBox="0 0 1180 410" role="img" aria-label="Actors and use cases">
+  <rect width="1180" height="410" fill="#F4EFE6"/>
+  <g font-family="Georgia, serif" fill="#1B1F2A">
+    <text x="45" y="48" font-size="28" font-weight="bold">Vigil · Actors and use cases</text>
+    <g font-size="15" font-family="system-ui, sans-serif">
+    <text x="45" y="93" fill="#17463F" font-weight="bold">COMPONENTS</text>
+    <text x="385" y="93" fill="#17463F" font-weight="bold">RELATIONSHIPS</text>
+  <g><rect x="45" y="111" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="133">Coordinator</text></g>
+  <g><rect x="45" y="155" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="177">Staff member</text></g>
+  <g><rect x="45" y="199" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="221">Maintain staff and schedule</text></g>
+  <g><rect x="45" y="243" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="265">Generate and replace duties</text></g>
+  <g><rect x="45" y="287" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="309">Publish and review history</text></g>
+  <g><rect x="45" y="331" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="353">Read and print own duties</text></g>
+  <text x="385" y="133">Coordinator → Maintain staff and schedule</text>
+  <text x="385" y="177">Coordinator → Generate and replace duties</text>
+  <text x="385" y="221">Coordinator → Publish and review history</text>
+  <text x="385" y="265">Publish and review history → Staff member · notices</text>
+  <text x="385" y="309">Staff member → Read and print own duties</text>
+    </g>
+  </g>
+</svg>

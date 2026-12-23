@@ -1,0 +1,14 @@
+@using ExamDuty.Infrastructure.Identity
+@{
+    var name = User.FindFirst(VigilPrincipalFactory.DisplayNameClaim)?.Value ?? User.Identity?.Name ?? "Vigil user";
+    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
+    var role = User.IsInRole(RoleNames.SuperAdministrator) ? "Super Administrator" : User.IsInRole(RoleNames.Coordinator) ? "Exam Coordinator" : "Staff / Invigilator";
+}
+<details class="account-menu" data-profile-menu>
+    <summary aria-label="Account menu for @name, @role"><span class="profile-avatar" aria-hidden="true">@initials</span><span class="profile-label"><strong>@name</strong><small>@role</small></span><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chevron" /></svg></summary>
+    <div class="account-menu__panel">
+        <div class="profile-info"><strong>@name</strong><span>@User.Identity?.Name</span><small>@role</small></div>
+        <a href="/account/settings">Account settings</a><a href="/account/change-password">Change password</a><a class="profile-about" href="/about">About Vigil</a>
+        <form asp-route="LogoutPost" method="post"><button type="submit" class="text-button">Sign out</button></form>
+    </div>
+</details>

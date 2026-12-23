@@ -1,0 +1,42 @@
+@model ExamDuty.Web.ViewModels.HistoryPage
+@{
+    var system = ViewData["FullAudit"] as bool? == true;
+    var path = system ? "/system/audit" : "/history";
+    var search = ViewData["Search"] as string;
+    ViewData["Title"] = system ? "System audit history" : "Operational history";
+}
+<section class="workflow-panel">
+    <h1>@ViewData["Title"]</h1>
+    <form method="get" action="@path" class="staff-form">
+        <div class="field"><label for="history-action">Action</label>
+            <select id="history-action" name="action">
+                <option value="">All actions</option>
+                @foreach (var action in Enum.GetValues<ExamDuty.Core.Domain.AuditAction>().Where(action => system || User.IsInRole("SuperAdministrator") || action is not (ExamDuty.Core.Domain.AuditAction.SystemAccountCreated or ExamDuty.Core.Domain.AuditAction.SystemAccountChanged))) { <option value="@action" selected="@(Model.Action == action)">@System.Text.RegularExpressions.Regex.Replace(action.ToString(), "([a-z])([A-Z])", "$1 $2")</option> }
+            </select>
+        </div>
+        <div class="field"><label for="history-date">Date (PKT)</label><input id="history-date" name="date" type="date" value="@Model.Date?.ToString("yyyy-MM-dd")" /></div>
+        <div class="field"><label for="history-search">Actor, action or record</label><input id="history-search" name="search" type="search" value="@search" /></div>
+        <button class="button button--secondary" type="submit">Filter</button><a href="@path">Clear filters</a>
+    </form>
+    @if (Model.Rows.Count == 0) { <p>No audit entries match.</p> }
+    @foreach (var row in Model.Rows)
+    {
+        <article class="record-row">
+            <h2>@row.Summary</h2>
+            <p>@row.Actor · @row.Action · @row.Timestamp.AddHours(5).ToString("dd MMM yyyy HH:mm") PKT</p>
+            @if (row.Before is not null || row.After is not null)
+            {
+                <details><summary>See change</summary>@if (row.Before is not null) { <h3>Before</h3><partial name="_AuditValues" model="row.Before" /> }
+                    @if (row.After is not null) { <h3>After</h3><partial name="_AuditValues" model="row.After" /> }</details>
+            }
+        </article>
+    }
+    @if (Model.Page > 1)
+    {
+        <a href="@(path)?page=@(Model.Page - 1)&amp;action=@Model.Action&amp;date=@Model.Date?.ToString("yyyy-MM-dd")&amp;search=@Uri.EscapeDataString(search ?? "")">Previous page</a>
+    }
+    @if (Model.HasNext)
+    {
+        <a href="@(path)?page=@(Model.Page + 1)&amp;action=@Model.Action&amp;date=@Model.Date?.ToString("yyyy-MM-dd")&amp;search=@Uri.EscapeDataString(search ?? "")">Next page</a>
+    }
+</section>

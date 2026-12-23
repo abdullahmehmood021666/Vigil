@@ -1,0 +1,43 @@
+{
+  "name": "Portfolio Final Examinations",
+  "departmentCode": "DEMO",
+  "departmentName": "Fictional Department",
+  "sourceFile": "fictional-portfolio-timetable.json",
+  "sourceSha256": "83c52fa81c37ae721a3a2f48067283879ceb7fd3393e3ac00bca2cf79ef4257c",
+  "printedHeading": "Fictional portfolio timetable",
+  "filenameClassification": "Final",
+  "printedClassification": "Final",
+  "sessionLabel": "Morning",
+  "start": "09:00:00",
+  "end": "11:00:00",
+  "departmentHead": null,
+  "entries": [
+    {
+      "page": 1,
+      "section": "DEMO-3A",
+      "date": "2028-11-13",
+      "course": "Sample Systems",
+      "instructor": "Demo Instructor One",
+      "cell": "A1",
+      "reviewRequired": false
+    },
+    {
+      "page": 1,
+      "section": "DEMO-3B",
+      "date": "2028-11-13",
+      "course": "Sample Design",
+      "instructor": "Demo Instructor Two",
+      "cell": "A2",
+      "reviewRequired": false
+    },
+    {
+      "page": 1,
+      "section": "DEMO-3A",
+      "date": "2028-11-14",
+      "course": "Sample Networks",
+      "instructor": "Demo Instructor Three",
+      "cell": "B1",
+      "reviewRequired": false
+    }
+  ]
+}

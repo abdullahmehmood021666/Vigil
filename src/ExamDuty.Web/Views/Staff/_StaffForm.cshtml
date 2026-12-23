@@ -1,0 +1,36 @@
+@model ExamDuty.Web.ViewModels.Staff.StaffFormViewModel
+@{
+    var departments = (IReadOnlyList<ExamDuty.Core.Domain.Department>)ViewData["Departments"]!;
+    var query = Context.Request.Query;
+    var isEdit = Model.Id.HasValue;
+}
+<section class="message-panel staff-form-panel" aria-labelledby="staff-form-heading">
+    <p class="eyebrow">COORDINATOR DESK · STAFF DIRECTORY</p>
+    <h1 id="staff-form-heading">@(isEdit ? "Edit staff member" : "Add staff member")</h1>
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" asp-route-search="@query["search"]" asp-route-page="@query["page"]" asp-route-origin="@query["origin"]" asp-route-department="@query["department"]" method="post" class="staff-form">
+        @Html.AntiForgeryToken()
+        <div class="field"><label asp-for="FullName"></label><input asp-for="FullName" autocomplete="name" /><span asp-validation-for="FullName" class="field__error"></span></div>
+        <div class="field"><label asp-for="EmployeeNumber"></label><input asp-for="EmployeeNumber" autocomplete="off" /><span asp-validation-for="EmployeeNumber" class="field__error"></span></div>
+        <div class="field"><label asp-for="Email"></label><input asp-for="Email" autocomplete="email" /><span asp-validation-for="Email" class="field__error"></span></div>
+        <div class="field"><label asp-for="Designation"></label><input asp-for="Designation" /><span asp-validation-for="Designation" class="field__error"></span></div>
+        <div class="field"><label asp-for="MaxTotalDuties"></label><input asp-for="MaxTotalDuties" min="0" max="50" /><span asp-validation-for="MaxTotalDuties" class="field__error"></span></div>
+        <div class="field"><label asp-for="MaxDutiesPerDay"></label><input asp-for="MaxDutiesPerDay" min="1" max="10" /><span asp-validation-for="MaxDutiesPerDay" class="field__error"></span></div>
+        <label>Department <select asp-for="DepartmentId"><option value="0">None</option>
+            @foreach (var item in departments) { <option value="@item.Id">@item.Name</option> }
+        </select></label>
+        <label>Eligible for invigilation duties <select name="InvigilationEligible">
+            <option value="true" selected="@(Model.InvigilationEligible != false)">Eligible</option>
+            <option value="false" selected="@(Model.InvigilationEligible == false)">Ineligible</option>
+        </select></label>
+        <label>Directory status <select name="IsActive">
+            <option value="true" selected="@(Model.IsActive != false)">Active</option>
+            <option value="false" selected="@(Model.IsActive == false)">Inactive</option>
+        </select></label>
+        <p>Directory status and invigilation eligibility apply to the staff record. Sign-in access is managed in User access.</p>
+        <div class="staff-form__actions">
+            <button class="button button--primary" type="submit">@(isEdit ? "Save changes" : "Add staff member")</button>
+            <a class="button button--secondary" href="@ViewData["StaffListUrl"]">@(query["origin"] == "faculty" ? "Back to Faculty" : "Cancel")</a>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,51 @@
+@model ExamDuty.Web.ViewModels.Schedule.ExamPeriodsViewModel
+@{
+    ViewData["Title"] = "Exam periods";
+}
+<header class="page-heading">
+    <div><h1>Exam periods</h1><p>The active period is used for scheduling, room allocation and the duty roster.</p></div>
+    <a class="button button--primary" href="/exam-periods?edit=0#period-editor">Create new period</a>
+</header>
+@if (TempData["StatusMessage"] is string status) { <p class="status-message" role="status">@status</p> }
+@if (TempData["ErrorMessage"] is string error) { <p class="feedback--error" role="alert">@error</p> }
+@if (Model.EditId.HasValue)
+{
+    <section class="workflow-panel" aria-labelledby="period-editor">
+        <h2 id="period-editor">@(Model.EditId == 0 ? "Create new period" : "Edit examination period")</h2>
+        <form method="post" action="/exam-periods/@Model.EditId/save" asp-antiforgery="true" class="staff-form staff-form--single">
+            <div asp-validation-summary="All" role="alert"></div>
+            <label>Period name <input asp-for="Editor.Name" maxlength="100" required /></label>
+            <label>Start date <input asp-for="Editor.StartDate" type="date" required /></label>
+            <label>End date <input asp-for="Editor.EndDate" type="date" required /></label>
+            <div class="page-actions"><button class="button button--primary">Save period</button><a href="/exam-periods">Cancel</a></div>
+        </form>
+    </section>
+}
+<section class="workflow-panel" aria-label="Examination periods">
+    @if (Model.Periods.Count == 0) { <p>No examination periods yet. Create a period to begin scheduling.</p> }
+    @foreach (var period in Model.Periods)
+    {
+        <article class="record-row">
+            <h2>@period.Name</h2>
+            <p>@period.StartDate.ToString("dd MMM yyyy") – @period.EndDate.ToString("dd MMM yyyy") ·
+                <span class="status-pill @(period.IsActive ? "status-pill--active" : null)">@(period.IsActive ? "Active" : "Inactive")</span>
+                · @(period.PublishedVersion > 0 ? $"Version {period.PublishedVersion}" : "Unpublished")</p>
+            <div class="page-actions">
+                <a href="/exam-periods?edit=@period.Id#period-editor">Edit</a>
+                <a href="/versions?periodId=@period.Id">View publication history</a>
+                @if (period.IsActive)
+                {
+                    <form method="post" action="/exam-periods/@period.Id/archive" asp-antiforgery="true">
+                        <button class="button button--secondary" data-confirm="Archive this period and leave exam operations without an active period? Its records are kept.">Archive</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" action="/exam-periods/@period.Id/activate" asp-antiforgery="true">
+                        <button class="button button--secondary" data-confirm="Switch the active examination period?">Activate</button>
+                    </form>
+                }
+            </div>
+        </article>
+    }
+</section>

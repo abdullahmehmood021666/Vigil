@@ -1,0 +1,99 @@
+@model ExamDuty.Infrastructure.Services.RoomGrid
+@{
+    var allocation = Context.Request.Path == "/campus/allocation";
+    var path = allocation ? "/campus/allocation" : Context.Request.Path == "/campus/grid" ? "/campus/grid" : "/campus";
+    var day = Model.Day.ToString("yyyy-MM-dd");
+    var retained = Context.Request.Query.Where(x => x.Key is not ("block" or "level" or "day" or "session")).ToArray();
+    var query = QueryString.Create(retained).Add("day", day).Add("session", Model.Window.Name);
+}
+<section class="workflow-panel room-grid" id="availability" aria-labelledby="availability-heading">
+    <header>
+        <h2 id="availability-heading">Room availability</h2>
+        <strong>@Model.Tiles.Count(x => x.Status == "Available") of @Model.Tiles.Length available</strong>
+    </header>
+    <nav aria-label="Select building">
+        @foreach (var block in Model.Blocks)
+        {
+            var target = query.Add("block", block.Code);
+            if (block.Id == Model.Block.Id) { target = target.Add("level", Model.Floor.ToString()); }
+            <a href="@(path + target + "#availability")"
+               aria-current="@(block.Id == Model.Block.Id ? "true" : "false")">@block.Name</a>
+        }
+    </nav>
+    <form method="get" action="@(path + "#availability")">
+        <input type="hidden" name="block" value="@Model.Block.Code" />
+        @foreach (var field in retained)
+        {
+            <input type="hidden" name="@field.Key" value="@field.Value" />
+        }
+        <select name="level" aria-label="Floor">
+            @foreach (var floor in Model.Floors)
+            {
+                <option value="@floor" selected="@(floor == Model.Floor)">@(floor == 0 ? "Ground" : $"Floor {floor}")</option>
+            }
+        </select>
+        @if (Model.Last.DayNumber - Model.First.DayNumber <= 60)
+        {
+            <select name="day" aria-label="Exam date">
+                @for (var i = 0; i <= Model.Last.DayNumber - Model.First.DayNumber; i++)
+                {
+                    var date = Model.First.AddDays(i);
+                    <option value="@date.ToString("yyyy-MM-dd")" selected="@(date == Model.Day)">@date.ToString("ddd dd MMM yyyy")</option>
+                }
+            </select>
+        }
+        else
+        {
+            <input type="date" name="day" value="@day" aria-label="Exam date" min="@Model.First.ToString("yyyy-MM-dd")" max="@Model.Last.ToString("yyyy-MM-dd")" />
+        }
+        <select name="session" aria-label="Session in Karachi time">
+            @foreach (var slot in Model.Windows)
+            {
+                <option value="@slot.Name" selected="@(slot == Model.Window)">@slot.Name / @slot.Start.ToString("HH:mm") – @slot.End.ToString("HH:mm")</option>
+            }
+        </select>
+        <button class="button button--secondary">View</button>
+    </form>
+    @if (Model.Tiles.Length == 0)
+    {
+        <p>@(Model.HasRooms ? "No rooms are configured on this floor." : "No rooms are configured in this building yet.")</p>
+    }
+    <div class="room-tiles">
+        @foreach (var tile in Model.Tiles)
+        {
+            var room = tile.Room;
+            <button type="button" data-occupancy="@tile.Status" aria-haspopup="dialog" aria-controls="tile-@room.Id">
+                <strong>@room.Name</strong><span>@tile.Status</span>
+            </button>
+            <dialog id="tile-@room.Id" aria-labelledby="tile-name-@room.Id">
+                <h3 id="tile-name-@room.Id">@room.Name · @tile.Status</h3>
+                <p>@Model.Block.Name · @(Model.Floor == 0 ? "Ground" : $"Floor {Model.Floor}") · @room.RoomType</p>
+                <p>@room.NormalCapacity normal seats · @room.ExamCapacity exam seats</p>
+                <strong>@tile.Reason</strong>
+                <p>@Model.Day.ToString("ddd dd MMM yyyy") · @tile.Start.ToString("HH:mm")–@tile.End.ToString("HH:mm") PKT</p>
+                @foreach (var exam in tile.Exams ?? [])
+                {
+                    <p><a href="/campus/allocation?exam=@exam.Id#seating-search">@exam.Code · @exam.Title</a>
+                    · @exam.Start.ToString("HH:mm")–@exam.End.ToString("HH:mm") PKT · @exam.Required invigilators</p>
+                    <p>@(exam.Sections.Length > 0 ? string.Join(", ", exam.Sections) : "Unlinked") · @(exam.Students?.ToString() ?? "Unconfirmed") students for the exam</p>
+                }
+                <footer>
+                    @if (tile.ReservationId is int reservationId) { <a href="/campus?reservation=@reservationId#reservation-@reservationId">Review booking</a> }
+                    <a href="/campus?code=@room.Name#room-@room.Id" data-edit-room="@room.Id">Edit room</a>
+                    @if (!allocation && tile.Status == "Available")
+                    {
+                        <a href="#new-booking" data-book-room="@room.Name" data-start="@tile.Start.ToString("HH:mm")" data-end="@tile.End.ToString("HH:mm")">Reserve room</a>
+                    }
+                    <form method="dialog"><button class="button button--secondary" autofocus>Close</button></form>
+                </footer>
+            </dialog>
+        }
+    </div>
+    <ul aria-label="Status key">
+        @foreach (var label in new[] { "Available", "Booked", "Maintenance", "Closed" })
+        {
+            <li data-occupancy="@label">@label</li>
+        }
+    </ul>
+</section>
+<script src="~/js/room-grid.js" asp-append-version="true" defer></script>

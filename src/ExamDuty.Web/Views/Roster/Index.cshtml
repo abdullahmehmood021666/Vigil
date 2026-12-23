@@ -1,0 +1,249 @@
+@model ExamDuty.Web.ViewModels.Dashboard.RosterViewModel
+@{
+    var tab = (string)ViewData["RosterTab"]!;
+    var blocks = (string[])ViewData["Blocks"]!;
+    var floors = (int[])ViewData["Floors"]!;
+    var selectedBlock = ViewData["Block"] as string;
+    var selectedFloor = ViewData["Floor"] as int?;
+    var boardDate = ViewData["BoardDate"] as DateOnly?;
+    var boardStart = ViewData["BoardStart"] as TimeOnly?;
+    var staffDepartment = ViewData["StaffDepartment"] as int?;
+    var staffDepartments = (IReadOnlyList<ExamDuty.Core.Domain.Department>)ViewData["StaffDepartments"]!;
+    var assignmentDate = ViewData["AssignmentDate"] as DateOnly?;
+    var assignmentRoom = ViewData["AssignmentRoom"] as string;
+    var assignmentStaff = ViewData["AssignmentStaff"] as int?;
+    var assignmentStaffOptions = (IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["AssignmentStaffOptions"]!;
+    var workloadPage = (int)ViewData["WorkloadPage"]!;
+    var workloadCount = (int)ViewData["WorkloadCount"]!;
+    var workloadOriginPage = Context.Request.Query["workloadPage"].ToString();
+    var workloadOriginSearch = Context.Request.Query["workloadSearch"].ToString();
+    string AssignmentUrl(string sort, int page) => $"/roster/by-{sort}" +
+        QueryString.Create("search", Model.Search ?? "").Add("page", page.ToString())
+            .Add("staffDepartment", staffDepartment?.ToString() ?? "").Add("assignmentDate", assignmentDate?.ToString("yyyy-MM-dd") ?? "")
+            .Add("assignmentRoom", assignmentRoom ?? "").Add("assignmentStaff", assignmentStaff?.ToString() ?? "")
+            .Add("workloadPage", workloadOriginPage).Add("workloadSearch", workloadOriginSearch) + "#assignment-heading";
+    string WorkloadUrl(string search, string page) => "/roster" + QueryString.Create("tab", "workload")
+        .Add("search", search).Add("staffDepartment", staffDepartment?.ToString() ?? "").Add("workloadPage", page);
+    var revisionUrl = tab == "assignments"
+        ? "/versions" + QueryString.Create("returnUrl", AssignmentUrl(Model.SortBy, Model.Page))
+        : "/versions";
+    ViewData["Title"] = "Roster review";
+}
+<section class="dashboard" aria-labelledby="roster-heading">
+    <div class="dashboard__heading">
+        <div>
+            <h1 id="roster-heading">Roster review</h1>
+            <p class="dashboard__period">@Model.ExamPeriodName · @Model.Status</p>
+        </div>
+        @if (Model.Status != "Published")
+        {
+        <form asp-action="Generate" method="post" data-progress-form>
+            @Html.AntiForgeryToken()
+            <button class="button button--primary" type="submit" name="keepExisting" value="false">Generate draft</button>
+            <button class="button button--secondary" type="submit" name="keepExisting" value="true">Fill vacancies</button>
+            <span data-progress role="status" hidden>Allocating duties…</span>
+        </form>
+        @if (ViewData["RosterId"] is int rosterId && Model.TotalAssignments > 0)
+        {
+            <details><summary>Reset draft duties</summary>
+                <form action="/roster/reset" method="post" asp-antiforgery="true">
+                    <input type="hidden" name="rosterId" value="@rosterId" />
+                    <input type="hidden" name="version" value="@ViewData["RosterVersion"]" />
+                    <input type="hidden" name="count" value="@Model.TotalAssignments" />
+                    <label class="check-row"><input type="checkbox" name="confirmed" value="true" required /> Remove @Model.TotalAssignments assignments from this draft</label>
+                    <button class="button button--secondary" data-confirm="Clear current draft duties and keep the published snapshots?">Reset draft duties</button>
+                </form>
+            </details>
+        }
+        }
+        else
+        {
+            <a class="button button--secondary" href="@revisionUrl">Start revision</a>
+        }
+    </div>
+
+    @if (TempData["StatusMessage"] is string status)
+    {
+        <p class="status-message" role="status">@status</p>
+    }
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <p class="validation-summary" role="alert">@error</p>
+    }
+
+    <dl class="summary-grid" aria-label="Roster counts">
+        <div class="summary-card"><dt>Assigned duties</dt><dd>@Model.TotalAssignments</dd></div>
+        <div class="summary-card summary-card--attention"><dt>Vacant places</dt><dd>@Model.Vacancies.Sum(item => item.Missing)</dd></div>
+        <div class="summary-card"><dt>Staff with duties</dt><dd>@ViewData["StaffWithDuties"]</dd></div>
+        <div class="summary-card"><dt>Exam period</dt><dd class="summary-card__text">@Model.ExamPeriodName</dd></div>
+    </dl>
+
+    <nav class="page-actions" aria-label="Roster views">
+        <a class="button button--secondary" href="/roster?tab=board">Board</a>
+        <a class="button button--secondary" href="/roster?tab=vacancies">Vacancies</a>
+        <a class="button button--secondary" href="/roster?tab=workload">Staff workload</a>
+        <a class="button button--secondary" href="/roster/by-date">Assignments</a>
+    </nav>
+    @if (tab == "board")
+    {
+        <section class="workflow-panel roster-board-panel" aria-labelledby="board-heading">
+            <p class="eyebrow">Rooms against exam times</p><h2 id="board-heading">Roster board</h2>
+            <form action="/roster" method="get" class="staff-form">
+                <label>Block <select name="block"><option value="">All blocks</option>@foreach (var block in blocks) { <option value="@block" selected="@(selectedBlock == block)">@block</option> }</select></label>
+                @if (floors.Length > 0)
+                {
+                    <label>Floor <select name="floor"><option value="">All floors</option>@foreach (var floor in floors) { <option value="@floor" selected="@(selectedFloor == floor)">@floor</option> }</select></label>
+                }
+                <label>Date <input type="date" name="boardDate" value="@boardDate?.ToString("yyyy-MM-dd")" /></label>
+                <label>Start time (PKT) <input type="time" name="boardStart" value="@boardStart?.ToString("HH:mm")" /></label>
+                <button class="button button--secondary">Apply filters</button><a href="/roster">Clear filters</a>
+            </form>
+            @if (Model.BoardRows.Count == 0) { <p>No room sessions match these filters.</p> }
+            @foreach (var row in Model.BoardRows)
+            {
+                <h3>@row.Date.ToString("ddd, dd MMM") · @row.StartTime.ToString("HH:mm")–@row.EndTime.ToString("HH:mm") PKT</h3>
+                <div class="roster-room-grid">
+                    @foreach (var (room, cell) in row.Rooms.OrderBy(x => x.Key))
+                    {
+                        <details class="duty-slip">
+                            <summary>@room · @cell.CourseCode</summary>
+                            <span>@cell.StaffNames.Count of @(cell.StaffNames.Count + cell.Missing) assigned</span>
+                            @if (cell.Missing > 0) { <span class="duty-slip__vacancy">@cell.Missing vacant</span> }
+                            @foreach (var name in cell.StaffNames) { <span>@name</span> }
+                            <a href="/roster/by-room?assignmentRoom=@Uri.EscapeDataString(room)&amp;assignmentDate=@row.Date.ToString("yyyy-MM-dd")#assignment-heading">Open assignments for @room</a>
+                        </details>
+                    }
+                </div>
+            }
+        </section>
+    }
+    @if (tab == "vacancies" && Model.Vacancies.Count == 0) { <p>No vacancies in this roster.</p> }
+    @if (tab == "vacancies" && Model.Vacancies.Count > 0)
+    {
+        <section class="workflow-panel" aria-labelledby="vacancy-heading">
+            <div>
+                <p class="eyebrow">NEEDS REVIEW</p>
+                <h2 id="vacancy-heading">Unfilled places</h2>
+                <p>These room sessions need additional invigilators. Adjust staff availability or duty limits, then regenerate.</p>
+            </div>
+            <div class="table-wrap">
+                <table class="staff-table">
+                    <thead><tr><th scope="col">Course</th><th scope="col">Date</th><th scope="col">Start</th><th scope="col">Room</th><th scope="col">Missing</th><th scope="col">Rule checks</th></tr></thead>
+                    <tbody>
+                    @foreach (var vacancy in Model.Vacancies)
+                    {
+                        <tr><th scope="row">@vacancy.CourseCode</th><td>@vacancy.Date.ToString("dd MMM yyyy")</td><td>@vacancy.StartTime.ToString("HH:mm")</td><td>@vacancy.Room</td><td>@vacancy.Missing</td><td>@(vacancy.Reasons.Count > 0 ? string.Join(" · ", vacancy.Reasons) : "—")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (tab == "workload")
+    {
+    <section class="workflow-panel" aria-labelledby="workload-heading">
+        <div><p class="eyebrow">FAIRNESS CHECK</p><h2 id="workload-heading">Staff workload</h2></div>
+        <form method="get" action="/roster" class="staff-form">
+            <input type="hidden" name="tab" value="workload" />
+            <label>Staff name or employee number <input type="search" name="search" value="@Model.Search" maxlength="120" /></label>
+            <label>Staff department <select name="staffDepartment"><option value="">All</option>
+                @foreach (var department in staffDepartments) { <option value="@department.Id" selected="@(staffDepartment == department.Id)">@department.Name</option> }
+            </select></label>
+            <button class="button button--secondary">Apply filters</button><a href="/roster?tab=workload">Clear filters</a>
+        </form>
+        <p>@workloadCount matching staff</p>
+        <div class="table-wrap">
+            <table class="staff-table">
+                <thead><tr><th scope="col">Staff member</th><th scope="col">Duties</th><th scope="col">Total exam hours</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                @if (Model.Workloads.Count == 0)
+                {
+                    <tr><td colspan="4">No staff match these filters.</td></tr>
+                }
+                @foreach (var workload in Model.Workloads)
+                {
+                    var url = "/roster/by-date" + QueryString.Create("assignmentStaff", workload.StaffId.ToString())
+                        .Add("staffDepartment", staffDepartment?.ToString() ?? "").Add("workloadPage", workloadPage.ToString())
+                        .Add("workloadSearch", Model.Search ?? "") + "#assignment-heading";
+                    <tr><th scope="row">@workload.StaffName</th><td>@workload.DutyCount</td><td>@workload.TotalHours.ToString("0.##")</td>
+                        <td><a href="@url" aria-label="View assignments for @workload.StaffName">View assignments</a></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (workloadCount > 25)
+        {
+            <nav class="pagination" aria-label="Workload pages">
+                @if (workloadPage > 1) { <a href="@WorkloadUrl(Model.Search ?? "", (workloadPage - 1).ToString())">Previous page</a> }
+                <span>Page @workloadPage</span>
+                @if (workloadPage * 25 < workloadCount) { <a href="@WorkloadUrl(Model.Search ?? "", (workloadPage + 1).ToString())">Next page</a> }
+            </nav>
+        }
+    </section>
+
+    }
+    @if (tab == "assignments")
+    {
+    <section class="workflow-panel" aria-labelledby="assignment-heading">
+        <div><h2 id="assignment-heading">Assignments</h2></div>
+        @if (Model.Status == "Published")
+        {
+            <p>This roster is published. <a href="@revisionUrl">Start a revision</a> to replace an invigilator.</p>
+        }
+        @if (!string.IsNullOrEmpty(workloadOriginPage))
+        {
+            <p><a href="@WorkloadUrl(workloadOriginSearch, workloadOriginPage)">Back to staff workload</a></p>
+        }
+        <nav aria-label="Assignment order">
+            <a href="@AssignmentUrl("date", 1)" aria-current="@(Model.SortBy == "date" ? "page" : null)">By date</a> ·
+            <a href="@AssignmentUrl("staff", 1)" aria-current="@(Model.SortBy == "staff" ? "page" : null)">By staff</a> ·
+            <a href="@AssignmentUrl("room", 1)" aria-current="@(Model.SortBy == "room" ? "page" : null)">By room</a>
+        </nav>
+        <form action="/roster/by-@Model.SortBy#assignment-heading" method="get" class="staff-form">
+            <input type="hidden" name="workloadPage" value="@workloadOriginPage" />
+            <input type="hidden" name="workloadSearch" value="@workloadOriginSearch" />
+            <div class="field"><label for="assignment-search">Search by staff, course code or room</label><input type="search" name="search" id="assignment-search" value="@Model.Search" maxlength="120" /></div>
+            <label>Staff member <select name="assignmentStaff" asp-items="assignmentStaffOptions"><option value="">All staff</option></select></label>
+            <label>Staff department <select name="staffDepartment"><option value="">All</option>
+                @foreach (var department in staffDepartments) { <option value="@department.Id" selected="@(staffDepartment == department.Id)">@department.Name</option> }
+            </select></label>
+            <label>Assignment date <input type="date" name="assignmentDate" value="@assignmentDate?.ToString("yyyy-MM-dd")" /></label>
+            <label>Room <select name="assignmentRoom"><option value="">All</option>
+                @foreach (var room in Model.Rooms) { <option value="@room" selected="@(assignmentRoom == room)">@room</option> }
+            </select></label>
+            <button class="button button--secondary" type="submit">Filter assignments</button><a href="/roster/by-@Model.SortBy#assignment-heading">Clear filters</a>
+        </form>
+        <p>@Model.FilteredAssignments matching assignments</p>
+        <div class="table-wrap">
+            <table class="staff-table">
+                <thead><tr><th scope="col">Course</th><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Room</th><th scope="col">Staff member</th><th scope="col">Source</th></tr></thead>
+                <tbody>
+                @if (Model.Assignments.Count == 0)
+                {
+                    <tr><td colspan="6">No assignments match this view.</td></tr>
+                }
+                @foreach (var assignment in Model.Assignments)
+                {
+                    <tr><th scope="row">@assignment.CourseCode <small>@assignment.CourseTitle</small></th><td>@assignment.Date.ToString("dd MMM yyyy")</td><td>@assignment.StartTime.ToString("HH:mm")</td><td>@assignment.Room</td><td>@assignment.StaffName</td><td>@assignment.Source
+                    @if (Model.Status != "Published")
+                    {
+                        <a asp-action="Replace" asp-route-assignmentId="@assignment.Id"
+                           asp-route-originSort="@Model.SortBy" asp-route-originSearch="@Model.Search"
+                           asp-route-originPage="@Model.Page" asp-route-originDate="@assignmentDate?.ToString("yyyy-MM-dd")"
+                           asp-route-originRoom="@assignmentRoom" asp-route-originDepartment="@staffDepartment" asp-route-originStaff="@assignmentStaff"
+                           asp-route-originWorkloadPage="@workloadOriginPage" asp-route-originWorkloadSearch="@workloadOriginSearch"
+                           aria-label="Replace @assignment.StaffName for @assignment.CourseCode">Replace</a>
+                    }
+                    </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav aria-label="Assignment pages">
+            @if (Model.Page > 1) { <a href="@AssignmentUrl(Model.SortBy, Model.Page - 1)">Previous page</a> }
+            @if (Model.Page * 20 < Model.FilteredAssignments) { <a href="@AssignmentUrl(Model.SortBy, Model.Page + 1)">Next page</a> }
+        </nav>
+    </section>
+    }
+</section>

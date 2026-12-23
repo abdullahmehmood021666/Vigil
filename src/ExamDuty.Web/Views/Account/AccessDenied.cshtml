@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "Access denied";
+}
+
+<section class="message-panel" aria-labelledby="denied-heading">
+    <h1 id="denied-heading">Access denied</h1>
+    <p>This page is outside the permissions for your account.</p>
+    <a class="button button--primary" href="/">@(User.Identity?.IsAuthenticated == true ? "Return to your workspace" : "Go to sign-in")</a>
+</section>

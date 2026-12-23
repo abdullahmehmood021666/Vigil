@@ -1,0 +1,12 @@
+[
+  {
+    "code": "N101",
+    "buildingCode": "N",
+    "roomType": "Classroom",
+    "normalCapacity": 40,
+    "examCapacity": 24,
+    "isShared": true,
+    "active": true,
+    "isSynthetic": true
+  }
+]

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="586" viewBox="0 0 1180 586" role="img" aria-label="Roster data model">
+  <rect width="1180" height="586" fill="#F4EFE6"/>
+  <g font-family="Georgia, serif" fill="#1B1F2A">
+    <text x="45" y="48" font-size="28" font-weight="bold">Vigil · Roster data model</text>
+    <g font-size="15" font-family="system-ui, sans-serif">
+    <text x="45" y="93" fill="#17463F" font-weight="bold">COMPONENTS</text>
+    <text x="385" y="93" fill="#17463F" font-weight="bold">RELATIONSHIPS</text>
+  <g><rect x="45" y="111" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="133">Exam period</text></g>
+  <g><rect x="45" y="155" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="177">Exam session</text></g>
+  <g><rect x="45" y="199" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="221">Room / room session</text></g>
+  <g><rect x="45" y="243" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="265">Roster</text></g>
+  <g><rect x="45" y="287" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="309">Draft assignment</text></g>
+  <g><rect x="45" y="331" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="353">Staff + availability</text></g>
+  <g><rect x="45" y="375" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="397">Published version</text></g>
+  <g><rect x="45" y="419" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="441">Published duty</text></g>
+  <g><rect x="45" y="463" width="290" height="34" rx="3" fill="#FBF8F2" stroke="#17463F"/><text x="59" y="485">Notification</text></g>
+  <text x="385" y="133">Exam period → Exam session · 1 to many</text>
+  <text x="385" y="177">Exam session → Room / room session · 1 to many</text>
+  <text x="385" y="221">Exam period → Roster · 1 to 1</text>
+  <text x="385" y="265">Roster → Draft assignment · mutable</text>
+  <text x="385" y="309">Room / room session → Draft assignment · target</text>
+  <text x="385" y="353">Staff + availability → Draft assignment · assignee</text>
+  <text x="385" y="397">Roster → Published version · 1 to many</text>
+  <text x="385" y="441">Published version → Published duty · immutable</text>
+  <text x="385" y="485">Published version → Notification · creates</text>
+  <text x="385" y="529">Staff + availability → Notification · recipient</text>
+    </g>
+  </g>
+</svg>

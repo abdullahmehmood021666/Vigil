@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><partial name="_Head" /><link rel="stylesheet" href="~/css/public.css" asp-append-version="true" /></head>
+<body class="public-site" data-public-stage="@(ViewData["PublicStage"] ?? "welcome")">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+    <header class="public-bar">
+        <partial name="_Brand" />
+        <nav aria-label="Public navigation">
+            @if (ViewData["AboutPage"] is true) { <a href="/">@(User.Identity?.IsAuthenticated == true ? "Workspace" : "Home")</a> }
+            else { <a href="/about" data-welcome-nav>About</a> }
+            <partial name="_ThemeSwitch" />
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="button button--outline" asp-route="LoginGet" asp-route-signin="true" data-welcome-nav data-auth-go="roles">Sign in</a>
+            }
+        </nav>
+    </header>
+    <main id="main-content" tabindex="-1">@RenderBody()</main>
+    <footer class="public-footer"><partial name="_Brand" /><span>Exam duty management</span></footer>
+    <script src="~/js/site.js" asp-append-version="true" type="module"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

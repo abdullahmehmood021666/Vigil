@@ -1,0 +1,14 @@
+@model ExamDuty.Core.Abstractions.VersionComparison
+@{
+    ViewData["Title"] = "Compare roster versions";
+}
+<section class="workflow-panel">
+    <p class="eyebrow">VERSION COMPARISON</p>
+    <h1>Version @Model.From to version @Model.To</h1>
+    <div class="comparison-grid">
+        <section aria-labelledby="comparison-added"><h2 id="comparison-added">Added (@Model.Added.Count)</h2><partial name="_DutyTable" model="Model.Added" /></section>
+        <section aria-labelledby="comparison-removed"><h2 id="comparison-removed">Removed (@Model.Removed.Count)</h2><partial name="_DutyTable" model="Model.Removed" /></section>
+    </div>
+    <details><summary>Unchanged (@Model.Unchanged.Count)</summary><partial name="_DutyTable" model="Model.Unchanged" /></details>
+    <a href="@ViewData["PeriodHistory"]">All versions</a>
+</section>

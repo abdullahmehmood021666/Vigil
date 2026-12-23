@@ -1,0 +1,66 @@
+@model ExamDuty.Core.Abstractions.ReplacementOptions
+@{
+    var origin = (Dictionary<string, string>)ViewData["OriginQuery"]!;
+    var departments = (IReadOnlyList<ExamDuty.Core.Domain.Department>)ViewData["Departments"]!;
+    var candidateDepartment = ViewData["CandidateDepartment"] as int?;
+    ViewData["Title"] = "Replace invigilator";
+}
+<section class="workflow-panel">
+    <p class="eyebrow">DRAFT ASSIGNMENT</p>
+    <h1>Replace invigilator</h1>
+    <p>@Model.Course · @Model.CourseTitle · @Model.Room · currently @Model.CurrentStaff</p>
+    <p>@Model.Date.ToString("dd MMM yyyy") · @Model.Start.ToString("HH:mm")–@Model.End.ToString("HH:mm") PKT</p>
+    <form method="get" action="/roster/replace/@Model.AssignmentId" class="staff-form">
+        @foreach (var value in origin.Where(x => x.Key.StartsWith("origin", StringComparison.Ordinal)))
+        {
+            <input type="hidden" name="@value.Key" value="@value.Value" />
+        }
+        <label>Candidate name or employee number <input type="search" name="candidate" value="@ViewData["Candidate"]" /></label>
+        <label>Department <select name="department"><option value="">All departments</option>
+            @foreach (var item in departments) { <option value="@item.Id" selected="@(candidateDepartment == item.Id)">@item.Name</option> }
+        </select></label>
+        <button class="button button--secondary">Search</button><a href="@($"/roster/replace/{Model.AssignmentId}" + QueryString.Create(origin.Where(x => x.Key.StartsWith("origin", StringComparison.Ordinal))
+            .Select(x => new KeyValuePair<string, string?>(x.Key, x.Value))))">Clear filters</a>
+    </form>
+    <p>@Model.Candidates.Count matching candidates</p>
+    @if (ViewData["HasEligibleReplacement"] is false)
+    {
+        <p role="status">No eligible replacement is available for this assignment. Review the rule checks below.</p>
+    }
+    else if (Model.Candidates.All(candidate => candidate.Violations.Count > 0))
+    {
+        <p role="status">No eligible replacements match these filters. Clear filters to see other candidates.</p>
+    }
+    @if (ViewData["ReplacementError"] is string error)
+    {
+        <p class="feedback--error" role="alert">@error</p>
+    }
+    <a href="@ViewData["ReturnAssignments"]">Back to assignments</a>
+    <div class="table-wrap" role="region" aria-label="Candidate eligibility" tabindex="0">
+        <table class="staff-table">
+            <thead><tr><th scope="col">Staff</th><th scope="col">Hours assigned</th><th scope="col">Rule check</th></tr></thead>
+            <tbody>
+            @foreach (var candidate in Model.Candidates)
+            {
+                <tr>
+                    <th scope="row">@candidate.Name <small>@candidate.EmployeeNumber</small></th>
+                    <td>@candidate.Hours.ToString("0.##")</td>
+                    <td>
+                        @if (candidate.Violations.Count > 0)
+                        {
+                            <ul>@foreach (var issue in candidate.Violations) { <li>@issue.Message</li> }</ul>
+                        }
+                        else
+                        {
+                            <form asp-action="Replace" asp-route-assignmentId="@Model.AssignmentId" asp-all-route-data="@origin" method="post">
+                                <input type="hidden" name="staffId" value="@candidate.StaffId" />
+                                <button class="button button--secondary" type="submit" data-confirm="Replace the current invigilator with @candidate.Name?" aria-label="Assign @candidate.Name">Assign</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

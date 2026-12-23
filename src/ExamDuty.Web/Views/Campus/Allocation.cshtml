@@ -1,0 +1,131 @@
+@using ExamDuty.Core.Domain
+@model IReadOnlyList<ExamSession>
+@{
+    ViewData["Title"] = "Examination room allocation";
+    var unscheduled = (IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["UnscheduledOfferings"]!;
+    var roomTypes = (IReadOnlyList<string>)ViewData["RoomTypes"]!;
+    var allocationPage = (int)ViewData["AllocationPage"]!;
+    var allocationPages = (int)ViewData["AllocationPages"]!;
+    var rooms = (IReadOnlyList<Room>)ViewData["ManualRooms"]!;
+    var query = Context.Request.Query;
+    var active = ViewData["ActivePeriod"] as ExamPeriod;
+}
+<header class="page-heading"><div><h1>Examination room allocation</h1><p>Plan seating before generating invigilation duties.</p></div><a href="/schedule" class="button button--secondary">Examination schedule</a></header>
+@if (TempData["StatusMessage"] is string success) { <p class="status-message" role="status">@success</p> }
+@if (TempData["ErrorMessage"] is string error) { <p class="feedback--error" role="alert">@error</p> }
+<section class="workflow-panel">
+    <h2>Active examination period</h2>
+    @if (active is null) { <p>Activate an examination period to allocate rooms.</p> }
+    else
+    {
+        <p>@active.Name · @active.StartDate.ToString("dd MMM yyyy") – @active.EndDate.ToString("dd MMM yyyy")</p>
+    }
+    <a href="/exam-periods">Manage exam periods</a>
+</section>
+@if (active is not null)
+{
+    @if (unscheduled.Count > 0)
+    {
+        <section class="workflow-panel" id="schedule-offering"><details><summary>Schedule a course offering</summary>
+            <form method="post" action="/campus/schedule-offering" asp-antiforgery="true" class="staff-form">
+                <label>Course offering <select name="offeringId" asp-items="unscheduled" required><option value="">Choose an offering</option></select></label>
+                <label>Date <input type="date" name="date" min="@active.StartDate.ToString("yyyy-MM-dd")" max="@active.EndDate.ToString("yyyy-MM-dd")" required /></label>
+                <label>Start time (PKT) <input type="time" name="start" required /></label>
+                <label>End time (PKT) <input type="time" name="end" required /></label>
+                <button class="button button--primary">Schedule examination</button>
+            </form>
+        </details></section>
+    }
+    @if (ViewData["RoomGrid"] is ExamDuty.Infrastructure.Services.RoomGrid grid)
+    {
+        <partial name="_RoomGrid" model="grid" />
+    }
+    <section class="workflow-panel">
+        <h2>Seating plan</h2><p>Room selection considers overlapping bookings, restrictions and examination capacity. Automatic staffing uses one invigilator per 30 allocated seats.</p>
+        <form method="post" action="/campus/allocation/@active.Id" asp-antiforgery="true"><button class="button button--primary">Allocate remaining rooms</button></form>
+        @{
+            var roomCount = (int)ViewData["RoomCount"]!;
+            var dutyCount = (int)ViewData["DraftDuties"]!;
+        }
+        <p>@ViewData["ExamCount"] examinations · @roomCount room sessions · @ViewData["DutyCount"] duties required</p>
+        <p>@ViewData["Seated"] with sufficient configured seats · @((int)ViewData["ExamCount"]! - (int)ViewData["Seated"]!) unseated or insufficient</p>
+        @if (ViewData["Published"] is true)
+        {
+            <p><a href="/versions">Start a revision</a> to change the published seating plan.</p>
+        }
+        else if (roomCount > 0)
+        {
+            <details><summary>Reset or reallocate rooms</summary>
+                <p>Scope includes all @ViewData["ExamCount"] examinations and @roomCount room sessions in @active.Name. @dutyCount draft duties refer to the active roster. Reset draft duties first if present. Exams, reservations and publications are retained.</p>
+                <form action="/campus/allocation/@active.Id/change" method="post" asp-antiforgery="true" class="staff-form">
+                    <input type="hidden" name="count" value="@roomCount" />
+                    <label class="check-row"><input type="checkbox" name="confirmed" value="true" required /> Confirm the room allocation change</label>
+                    <button class="button button--secondary" name="operation" value="reset" disabled="@(dutyCount > 0)" data-confirm="Remove the current room assignments for this period?">Reset room allocations</button>
+                    <button class="button button--secondary" name="operation" value="reallocate" disabled="@(dutyCount > 0)" data-confirm="Recalculate all room assignments? The existing plan will be kept if seating fails.">Reallocate rooms</button>
+                </form>
+            </details>
+        }
+        <form method="post" action="/campus/instructor-policy/@active.Id" asp-antiforgery="true" class="staff-form">
+            <label>Instructor availability <select name="reserve"><option value="true" selected="@active.ReserveInstructors">Reserve during own examinations</option><option value="false" selected="@(!active.ReserveInstructors)">Use ordinary availability</option></select></label>
+            <button class="button button--secondary">Save availability policy</button>
+        </form>
+        <form id="seating-search" method="get" action="/campus/allocation#seating-search" class="staff-form">
+            <label>Exam, section or room <input type="search" name="q" value="@query["q"]" /></label>
+            <button class="button button--secondary">Search</button><a href="/campus/allocation#seating-search">Clear room filters</a>
+        </form>
+        <p>@ViewData["AllocationMatching"] matching exams</p>
+        <datalist id="seating-room-codes">
+            @foreach (var room in rooms) { <option value="@room.Name"></option> }
+        </datalist>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Examination seating"><table class="staff-table">
+            <thead><tr><th>Exam</th><th>Sections and instructors</th><th>When</th><th>Students</th><th>Rooms and seats</th><th>Staff required</th><th>Options</th></tr></thead>
+            <tbody>@foreach (var session in Model)
+            {
+                <tr><th scope="row">@session.CourseTitle</th><td>@foreach (var offering in session.Offerings.OrderBy(item => item.CourseOffering.Section.Code)) { <small>@offering.CourseOffering.Section.Code · @offering.CourseOffering.Instructor.FullName</small> }</td>
+                    <td>@session.Date.ToString("dd MMM yyyy") · @session.StartTime.ToString("HH:mm")</td>
+                    <td>@(session.Students?.ToString() ?? "Unknown")</td><td>@string.Join(", ", session.RoomSessions.Select(item => item.Room.Name))<small>@session.RoomSessions.Sum(item => item.Room.ExamCapacity ?? 0) configured seats</small></td>
+                    <td>@session.RoomSessions.Sum(item => item.RequiredInvigilators)</td><td><a href="/campus?exam=@session.Id">Check rooms</a>
+                        <details><summary>Seating requirements</summary>
+                            <form method="post" action="/campus/requirements/@session.Id" asp-antiforgery="true" class="staff-form staff-form--single">
+                                <label>Students <input type="number" min="1" max="100000" name="students" value="@session.Students" /></label>
+                                <label>Room type <select name="roomType"><option value="">Any type</option>
+                                    @foreach (var type in roomTypes.Append(session.RequiredRoomType).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+                                    {
+                                        <option value="@type" selected="@(string.Equals(session.RequiredRoomType, type, StringComparison.OrdinalIgnoreCase))">@type</option>
+                                    }
+                                </select></label>
+                                <button class="button button--secondary">Save requirements</button>
+                            </form>
+                        </details>
+                        @if (ViewData["Published"] is not true)
+                        {
+                            <details><summary>Manage assigned rooms</summary>
+                                @foreach (var slot in session.RoomSessions)
+                                {
+                                    <form action="/schedule/room-session/@slot.Id" method="post" asp-antiforgery="true" class="staff-form staff-form--single">
+                                        <label>@slot.Room.Name invigilators <input name="required" type="number" min="1" max="10" value="@slot.RequiredInvigilators" required /></label>
+                                        <button class="text-button">Save requirement</button>
+                                        <button class="text-button" name="remove" value="true" data-confirm="Remove this room assignment?" formnovalidate>Remove room</button>
+                                    </form>
+                                }
+                                <form action="/schedule/room-session" method="post" asp-antiforgery="true" class="staff-form staff-form--single">
+                                    <input type="hidden" name="ExamSessionId" value="@session.Id" />
+                                    <label>Active room code <input name="roomCode" list="seating-room-codes" maxlength="50" autocomplete="off" required /></label>
+                                    <label>Invigilators <input name="RequiredInvigilators" type="number" min="1" max="10" value="1" required /></label>
+                                    <button class="button button--secondary">Assign room</button>
+                                </form>
+                            </details>
+                        }
+                        </td></tr>
+            }</tbody>
+        </table></div>
+        @if (allocationPages > 1)
+        {
+            <nav class="pagination" aria-label="Seating plan pages">
+                @if (allocationPage > 1) { <a href="/campus/allocation?q=@Uri.EscapeDataString(query["q"].ToString())&amp;page=@(allocationPage - 1)#seating-search">Previous</a> }
+                <span>Page @allocationPage of @allocationPages</span>
+                @if (allocationPage < allocationPages) { <a href="/campus/allocation?q=@Uri.EscapeDataString(query["q"].ToString())&amp;page=@(allocationPage + 1)#seating-search">Next</a> }
+            </nav>
+        }
+    </section>
+}

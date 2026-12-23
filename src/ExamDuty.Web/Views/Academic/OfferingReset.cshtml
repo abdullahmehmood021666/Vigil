@@ -1,0 +1,23 @@
+@model (int Department, string Name, string Scope, int Eligible, int Blocked)
+@{ ViewData["Title"] = "Preview offering reset"; }
+<section class="workflow-panel">
+    <h1>Preview offering reset</h1>
+    <p>@Model.Name · @Model.Scope semester group</p>
+    <p>@Model.Eligible unlinked relationships eligible. @Model.Blocked linked to examinations.</p>
+    <p>This scope uses the section’s semester. Courses, sections, staff, schedules and publication history are retained.</p>
+    @if (Model.Blocked > 0 || Model.Eligible == 0)
+    {
+        <p>Reset is unavailable for this scope.</p>
+    }
+    else
+    {
+        <form action="/academic/offerings/reset" method="post" asp-antiforgery="true" class="staff-form">
+            <input type="hidden" name="department" value="@Model.Department" />
+            <input type="hidden" name="scope" value="@Model.Scope" />
+            <input type="hidden" name="eligible" value="@Model.Eligible" />
+            <label>Type RESET <input name="confirmation" required autocomplete="off" /></label>
+            <button class="button button--secondary">Reset unlinked offerings</button>
+        </form>
+    }
+    <a href="/academic/offerings?department=@Model.Department">Cancel</a>
+</section>

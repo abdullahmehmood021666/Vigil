@@ -1,0 +1,12 @@
+@model ExamDuty.Core.Abstractions.VersionSheet
+@{
+    ViewData["Title"] = $"Roster version {Model.Version.Number}";
+}
+<section class="workflow-panel">
+    <h1>Roster version @Model.Version.Number</h1>
+    <p>Published by @Model.Version.PublishedBy · @Model.Version.PublishedAt.AddHours(5).ToString("dd MMM yyyy HH:mm") PKT</p>
+    <p>@Model.Version.Duties duties · @Model.Version.Vacancies vacancies</p>
+    @if (Model.Version.Note is { } note) { <p>@note</p> }
+    <partial name="_DutyTable" model="Model.Duties" />
+    <a href="@ViewData["PeriodHistory"]">All versions</a>
+</section>

@@ -1,0 +1,11 @@
+@using ExamDuty.Web.ViewModels
+@{
+    const string media = "/media/optimized/";
+    var playlist = new CinematicPlaylist(media + "login-poster.webp", media + "login-mobile.webp", "welcome motion",
+    [
+        new(media + "login-loop.mp4", true, media + "login-poster.webp"),
+        new(media + "scene-classroom.webp"),
+        new(media + "story-writing.mp4", true, media + "publish-paper.webp")
+    ], Welcome: true);
+}
+<partial name="_MediaSequence" model="playlist" />
