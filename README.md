@@ -124,7 +124,30 @@ See [requirements](docs/SRS.md), [architecture diagrams](docs/diagrams/README.md
 
 
 
-## Portfolio screenshots
+## Portfolio Screenshots
 
-![Vigil Daylight welcome](docs/screenshots/Welcome.png)
+### Welcome Page
+![Vigil Welcome](docs/screenshots/Welcome.png)
+
+### Role Selection
+![Role Selection](docs/screenshots/Login.png)
+
+### Super Administrator Login
+![Super Administrator Login](docs/screenshots/SAdminLogin.png)
+
+### System Control Dashboard
+![System Control](docs/screenshots/SystemControl.png)
+
+### Campus Room Availability
+![Room Availability](docs/screenshots/rooms.png)
+
+### Academic Course Offerings
+![Course Offerings](docs/screenshots/offering.png)
+
+### Staff Management
+![Staff Directory](docs/screenshots/staff.png)
+
+### Invigilation Duty Roster
+![Duty Roster](docs/screenshots/duty.png)
+
 
