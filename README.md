@@ -126,8 +126,5 @@ See [requirements](docs/SRS.md), [architecture diagrams](docs/diagrams/README.md
 
 ## Portfolio screenshots
 
-![Vigil Daylight welcome](docs/screenshots/welcome.png)
+![Vigil Daylight welcome](docs/screenshots/Welcome.png)
 
-![Exam periods with fictional data](docs/screenshots/exam-periods.png)
-
-[View the fictional examination schedule](docs/screenshots/exam-schedule.png).
